@@ -4,6 +4,7 @@ import Svg, { Circle, Line } from "react-native-svg";
 import { fmtDM } from "../../core/nav";
 import { cityHits, countryHits, type CityRow, nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
 import { COUNTRIES } from "../../core/countries";
+import { loadedCoastNames } from "../../core/coastNames";
 import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
 import { tap } from "../../components/ui";
@@ -12,7 +13,14 @@ import { IS_RTL, tt } from "../../i18n";
 
 // Coastal names bundled from OpenStreetMap: instant and offline. Loaded on first search.
 let ROWS: PlaceRow[] | null = null;
-const rows = () => (ROWS ??= require("../../data/places/gulf.json") as PlaceRow[]);
+const gulfRows = () => (ROWS ??= require("../../data/places/gulf.json") as PlaceRow[]);
+// Plus the world names the map has fetched so far (kept on the phone, so they work offline).
+let MERGED: { world: PlaceRow[]; all: PlaceRow[] } | null = null;
+const rows = () => {
+  const world = loadedCoastNames();
+  if (MERGED?.world !== world) MERGED = { world, all: world.length ? [...gulfRows(), ...world] : gulfRows() };
+  return MERGED.all;
+};
 let CITIES: CityRow[] | null = null;
 const cities = () => (CITIES ??= require("../../data/places/world_cities.json") as CityRow[]);
 

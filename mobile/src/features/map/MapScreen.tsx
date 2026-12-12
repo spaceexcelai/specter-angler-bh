@@ -9,6 +9,7 @@ import { spotsStore } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
 import { fetchSummary, placeKey, type NoteSummary } from "../../core/notes";
 import { hazardsForView, hazardsGeoJSON, HAZARD_KIND_NAME, HAZARD_LEVEL_NAME, type Hazard } from "../../core/hazards";
+import { coastNamesForView } from "../../core/coastNames";
 import { reliefFor, type ReliefImage } from "../../core/relief";
 import { harboursForView, harboursGeoJSON, HARBOUR_KIND_NAME, type Harbour } from "../../core/harbours";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
@@ -139,6 +140,10 @@ export function MapScreen() {
     };
   }, [harb, view]);
   const harbGeo = useMemo(() => (harbList ? harboursGeoJSON(harbList) : null), [harbList]);
+  // Coastal names for offline search: fetched with the map and kept, nothing drawn.
+  useEffect(() => {
+    if (view) coastNamesForView(view.lng, view.lat, view.zoom, view.bounds).catch(() => undefined);
+  }, [view]);
   // Wrecks, obstructions and rocks (OpenStreetMap), the same way.
   const [haz, setHaz] = useState(true);
   const [hazList, setHazList] = useState<Hazard[] | null>(null);

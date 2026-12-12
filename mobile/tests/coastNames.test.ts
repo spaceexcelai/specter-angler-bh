@@ -1,0 +1,18 @@
+import { gzipSync, strToU8 } from "fflate";
+import { describe, expect, it } from "vitest";
+import { coastNamesForView, loadedCoastNames, parsePlaceTile } from "../src/core/coastNames";
+import { searchPlaces } from "../src/core/search";
+
+describe("world coastal names", () => {
+  it("parses a tile, drops broken rows and what the bundled Gulf list already has", () => {
+    const rows = parsePlaceTile(
+      gzipSync(strToU8(JSON.stringify({ rows: [["", "Brownsea Island", 50.69, -1.96, "جزيرة"], ["", "", 1, 1, "جزيرة"], ["جزيرة أم النعسان", "Umm an Nasan", 26.15, 50.4, "جزيرة"]] }))),
+    );
+    expect(rows.map((r) => r[1])).toEqual(["Brownsea Island"]);
+    expect(searchPlaces(rows, "brownsea")[0].lat).toBeCloseTo(50.69, 1);
+  });
+  it("is quiet with no download (web, tests)", async () => {
+    expect(await coastNamesForView(-1.9, 50.7, 9)).toBeNull();
+    expect(loadedCoastNames()).toEqual([]);
+  });
+});

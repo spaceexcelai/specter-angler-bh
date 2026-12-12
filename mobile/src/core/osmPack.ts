@@ -31,7 +31,13 @@ export function osmPack<T>(o: { base: string; dir: string; minZoom: number; pars
     return p;
   }
 
+  let all: { n: number; list: T[] } | null = null;
   return {
+    /** Every item in the tiles loaded so far (for searching what the map has already fetched). */
+    loaded(): T[] {
+      if (all?.n !== tiles.size) all = { n: tiles.size, list: [...tiles.values()].flat() };
+      return all.list;
+    },
     /** Items around the view (up to 4 tiles), or null when zoomed out or nothing is there. */
     async forView(lng: number, lat: number, zoom: number, view?: Box | null): Promise<T[] | null> {
       if (zoom < o.minZoom) return null;
@@ -44,6 +50,7 @@ export function osmPack<T>(o: { base: string; dir: string; minZoom: number; pars
       return last.list;
     },
     reset() {
+      all = null;
       tiles.clear();
       loading.clear();
       last = null;
