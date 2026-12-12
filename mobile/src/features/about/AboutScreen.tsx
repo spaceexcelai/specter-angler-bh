@@ -33,6 +33,7 @@ export function AboutScreen() {
         <Link label={tt("ترخيص AVISO+")} url="https://www.aviso.altimetry.fr/fileadmin/documents/data/License_Aviso.pdf" />
         <P>{tt("الطقس والموج وحرارة الماء: Open-Meteo.")}</P>
         <P>{tt("الخرائط: OpenStreetMap عبر OpenFreeMap، والعلامات البحرية من OpenSeaMap.")}</P>
+        <P>{tt("الموانئ والوقود والحطام والعوائق من OpenStreetMap (© OpenStreetMap contributors، ODbL)، وأسماء البحث الساحلية خارج الخليج من GeoNames (geonames.org) بترخيص CC BY 4.0.")}</P>
         <P>{tt("طبقة الأعماق مبنية من شبكة GEBCO العامة: GEBCO Compilation Group (2026) GEBCO 2026 Grid (doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). وقصت على خط الساحل من OpenStreetMap (© OpenStreetMap contributors، ODbL) ليظهر الردم والجزر الجديدة. لا تتبنى GEBCO هذا التطبيق، والطبقة للإرشاد فقط وليست خريطة ملاحية.")}</P>
       </Card>
       <Card>

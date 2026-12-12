@@ -1,5 +1,5 @@
 // Coastal place names worldwide for offline search (islands, capes, bays, beaches, reefs, coastal
-// towns), from OpenStreetMap, built by tools/places/world.py in spaceexcelai/angler-data. The tiles
+// towns), from GeoNames (CC BY 4.0), built by tools/places/geonames.py in spaceexcelai/angler-data. The tiles
 // around the map view are fetched and kept on the phone; search then finds them with no signal.
 // The Gulf and Arabia keep their richer bundled list (data/places/gulf.json).
 import { gunzipSync, strFromU8 } from "fflate";
