@@ -1,11 +1,22 @@
 // A set of 5° OpenStreetMap tiles (harbours, wrecks...) from a GitHub release in angler-data:
 // fetched for the coast in view, parsed once, kept on the phone by packLoader.
 import type { Box } from "./depth";
-import { depthKeys } from "./worldDepth";
+
+/** Tile keys "<south>_<west>" for the view: the centre's tile, plus the others in view when they are 4 or fewer. */
+export function tileKeys(lng: number, lat: number, view: Box | null | undefined, size: number): string[] {
+  const f = (x: number) => Math.floor(x / size) * size;
+  const key = (la: number, lo: number) => `${f(la)}_${f(lo)}`;
+  const centre = key(lat, lng);
+  if (!view) return [centre];
+  const [w, s, e, n] = view;
+  const out = new Set<string>([centre]);
+  for (let la = f(s); la <= n; la += size) for (let lo = f(w); lo <= e; lo += size) out.add(key(la, lo));
+  return out.size <= 4 ? [...out] : [centre];
+}
 
 type Loader = { load(key: string): Promise<Uint8Array | null>; drop(key: string): void };
 
-export function osmPack<T>(o: { base: string; dir: string; minZoom: number; parse: (gz: Uint8Array) => T[] }) {
+export function osmPack<T>(o: { base: string; dir: string; minZoom: number; parse: (gz: Uint8Array) => T[]; tile?: number }) {
   let loader: Promise<Loader> | null = null;
   const getLoader = () => (loader ??= import("./packLoad").then((m) => m.packLoader(o.base, o.dir)));
   const tiles = new Map<string, T[]>();
@@ -41,7 +52,7 @@ export function osmPack<T>(o: { base: string; dir: string; minZoom: number; pars
     /** Items around the view (up to 4 tiles), or null when zoomed out or nothing is there. */
     async forView(lng: number, lat: number, zoom: number, view?: Box | null): Promise<T[] | null> {
       if (zoom < o.minZoom) return null;
-      const keys = depthKeys(lng, lat, view);
+      const keys = tileKeys(lng, lat, view, o.tile ?? 5);
       await Promise.all(keys.map(loadTile));
       const have = keys.filter((k) => tiles.get(k)?.length);
       if (!have.length) return null;

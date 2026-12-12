@@ -19,7 +19,8 @@ export function parsePlaceTile(gz: Uint8Array): PlaceRow[] {
   );
 }
 
-const pack = osmPack({ base: PLACE_PACKS, dir: "places", minZoom: 5, parse: parsePlaceTile });
+// 10° tiles: a release holds at most 1,000 files, and 5° tiles of names would need about 1,300.
+const pack = osmPack({ base: PLACE_PACKS, dir: "places10", minZoom: 5, parse: parsePlaceTile, tile: 10 });
 /** Fetch (or read from the phone) the names around the view. */
 export const coastNamesForView = (lng: number, lat: number, zoom: number, view?: Box | null) => pack.forView(lng, lat, zoom, view);
 /** Every coastal name fetched so far, for the search box. */
