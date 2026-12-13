@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { fmtDM } from "../../core/nav";
 import { cityHits, countryHits, type CityRow, nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
 import { COUNTRIES } from "../../core/countries";
-import { loadedCoastNames } from "../../core/coastNames";
+import { indexedNames, loadedCoastNames } from "../../core/coastNames";
 import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
 import { tap } from "../../components/ui";
@@ -21,6 +21,8 @@ const rows = () => {
   if (MERGED?.world !== world) MERGED = { world, all: world.length ? [...gulfRows(), ...world] : gulfRows() };
   return MERGED.all;
 };
+/** The same place can come from a map tile and from the name index: keep one. */
+const uniq = (hs: Hit[]) => hs.filter((h, i) => hs.findIndex((o) => o.name === h.name && Math.abs(o.lat - h.lat) < 0.01 && Math.abs(o.lng - h.lng) < 0.01) === i);
 let CITIES: CityRow[] | null = null;
 const cities = () => (CITIES ??= require("../../data/places/world_cities.json") as CityRow[]);
 
@@ -46,15 +48,33 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
   const [places, setPlaces] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
+  const [idx, setIdx] = useState<{ q: string; rows: PlaceRow[] }>({ q: "", rows: [] });
   const ctl = useRef<AbortController | null>(null);
 
   const coords = parseCoords(q);
   const short = coords || q.trim().length < 2;
   // Countries and major cities first: they are what a typed country or city name means.
   const ctry = short ? [] : [...countryHits(COUNTRIES, q), ...cityHits(cities(), q)];
-  const plc = short ? [] : searchPlaces(rows(), q, near, 8);
+  const pool = useMemo(() => (idx.rows.length ? [...rows(), ...idx.rows] : rows()), [idx]);
+  const plc = useMemo(() => (short ? [] : uniq(searchPlaces(pool, q, near, 12)).slice(0, 8)), [pool, q, short, near]);
   const local = [...ctry, ...plc];
   const mine = q.trim().length < 1 ? [] : spots.filter((s) => norm(s.name).includes(norm(q))).slice(0, 5);
+
+  // Names worldwide from the search index (works offline once a bucket has been fetched).
+  useEffect(() => {
+    if (coords || q.trim().length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      indexedNames(q)
+        .then((r) => live && setIdx({ q, rows: r }))
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
 
   useEffect(() => {
     ctl.current?.abort();

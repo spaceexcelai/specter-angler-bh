@@ -67,7 +67,7 @@ export const fold = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-const noAl = (w: string) => (w.startsWith("ال") && w.length > 3 ? w.slice(2) : w);
+export const noAl = (w: string) => (w.startsWith("ال") && w.length > 3 ? w.slice(2) : w);
 
 /** Best matches: whole-word and prefix hits first, then contains; nearer places win ties. */
 export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit = 8): Hit[] {
