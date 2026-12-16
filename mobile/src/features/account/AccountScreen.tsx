@@ -5,6 +5,7 @@ import * as Linking from "expo-linking";
 import type { Session } from "@supabase/supabase-js";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { AUTH } from "../../lib/config";
+import { PRIVACY_URL, TERMS_URL } from "../../core/legal";
 import { supabase } from "../../lib/supabase";
 import { syncSpots } from "../../lib/sync";
 import { C, F } from "../../theme";
@@ -131,6 +132,13 @@ export function AccountScreen() {
         <P mute>{tt("نقاطك تبقى خاصة بك، ولا يراها أحد.")}</P>
       </Card>
 
+      <Text style={st.legal}>
+        {tt("بتسجيل الدخول توافق على")}{" "}
+        <Text style={st.link} onPress={() => Linking.openURL(TERMS_URL)}>{tt("شروط الاستخدام")}</Text>
+        {" · "}
+        <Text style={st.link} onPress={() => Linking.openURL(PRIVACY_URL)}>{tt("سياسة الخصوصية")}</Text>
+      </Text>
+
       {AUTH.apple && Platform.OS === "ios" && (
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
@@ -185,6 +193,7 @@ export function AccountScreen() {
 }
 
 const st = StyleSheet.create({
+  legal: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "center" },
   in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
   del: { color: C.bad, fontFamily: F.semi, fontSize: 14, textAlign: "center", marginTop: 8 },

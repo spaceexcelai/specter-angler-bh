@@ -1,6 +1,7 @@
 import { Linking, Text } from "react-native";
 import { Card, H2, P, Screen } from "../../components/ui";
 import { FES_ATTRIBUTION } from "../../core/tide";
+import { PRIVACY_URL, TERMS_URL } from "../../core/legal";
 import { C, F } from "../../theme";
 import { tt } from "../../i18n";
 
@@ -25,6 +26,11 @@ export function AboutScreen() {
           {tt("حكم السلامة لكل وسيلة (الشاطئ، والكاياك، والجتسكي، والقارب، واليخت) يقارن الريح والهبات والموج بحدود ثابتة ومتحفظة، ويشدد ليلا للكاياك والجتسكي.")}
         </P>
         <P mute>{tt("نقاطك وسجلك محفوظة على جهازك. الحساب اختياري للنسخ الاحتياطي والمزامنة.")}</P>
+      </Card>
+      <Card>
+        <H2>{tt("الخصوصية والشروط")}</H2>
+        <Link label={tt("سياسة الخصوصية")} url={PRIVACY_URL} />
+        <Link label={tt("شروط الاستخدام")} url={TERMS_URL} />
       </Card>
       <Card>
         <H2>{tt("مصادر البيانات")}</H2>

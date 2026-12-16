@@ -2,10 +2,11 @@
 // Reading is open; writing needs the optional account. Report and block are here for every note,
 // as the app stores require for content written by other people.
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { Button, Card, ErrorBox, H2, Loading, P, Screen } from "../../components/ui";
 import { getSync, setSync } from "../../lib/kv";
+import { TERMS_URL } from "../../core/legal";
 import {
   addNote, checkNote, deleteNote, fetchNotes, myId, NOTE_MAX, NOTE_TAG_NAME, NOTE_TAGS, reportNote,
   REPORT_REASON_NAME, REPORT_REASONS, type NoteTag, type PlaceNote,
@@ -14,6 +15,8 @@ import { C, F, R } from "../../theme";
 import { IS_RTL, LANG, LOCALE, tt } from "../../i18n";
 
 const BLOCK_KEY = "notes.blocked";
+// The author agrees to the terms once, before the first note (App Store rule for user content).
+const TERMS_KEY = "notes.terms.v1";
 const blockedSet = (): Set<string> => {
   try {
     return new Set(JSON.parse(getSync(BLOCK_KEY) ?? "[]") as string[]);
@@ -78,6 +81,17 @@ export function NotesScreen() {
   const send = async () => {
     const bad = checkNote(body, rating, tags);
     if (bad) return setFormErr(tt(bad));
+    if (!getSync(TERMS_KEY)) {
+      return Alert.alert(
+        tt("شروط نشر الملاحظات"),
+        tt("ملاحظتك تظهر لكل الصيادين. بالنشر توافق على شروط الاستخدام: لا إساءة ولا تحريض ولا إعلانات، ولا بيانات شخصية أو أرقام هواتف، ولا ما يخالف أنظمة الصيد. نحذف المخالف ونحظر صاحبه."),
+        [
+          { text: tt("قراءة الشروط"), onPress: () => Linking.openURL(TERMS_URL) },
+          { text: tt("إلغاء"), style: "cancel" },
+          { text: tt("أوافق وأنشر"), onPress: () => { setSync(TERMS_KEY, "1"); void send(); } },
+        ],
+      );
+    }
     setBusy(true);
     try {
       await addNote({ key: p.key, lat, lng, body, rating, tags, lang: LANG });
