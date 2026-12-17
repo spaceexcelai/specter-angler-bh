@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { getSync, setSync } from "../../lib/kv";
+import { router, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Rise, tap } from "../../components/ui";
 import { LogoMark } from "../../components/Logo";
@@ -13,13 +15,31 @@ import { LANG, LANGS, tt } from "../../i18n";
 
 const CRAFTS: Craft[] = ["shore", "boat", "yacht", "jetski", "kayak"];
 
+/** What brings the angler here; the first one picked decides the first screen after the tour. */
+const INTERESTS: { id: string; label: string; href: Href }[] = [
+  { id: "when", label: tt("متى أصطاد وأفضل وقت"), href: "/" },
+  { id: "spots", label: tt("أماكن الصيد والأعماق"), href: "/map" },
+  { id: "log", label: tt("تسجيل صيدي وتعلم منه"), href: "/log" },
+  { id: "learn", label: tt("الأسماك والطعوم والعقد"), href: "/guide" },
+  { id: "safety", label: tt("السلامة وخطة الرحلة"), href: "/trip" },
+  { id: "community", label: tt("ملاحظات الصيادين"), href: "/map" },
+];
+
 /** First run: two questions, then the sea. The scene changes as the angler picks a country. */
 export function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { country, setCountry, craft, setCraft, finishWelcome } = usePlace();
+  const [picked, setPicked] = useState<string[]>(() => {
+    try { return JSON.parse(getSync("interests") ?? "[]") as string[]; } catch { return []; }
+  });
+  const toggle = (id: string) => {
+    tap();
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 3 ? p : [...p, id]));
+  };
   const go = () => {
+    setSync("interests", JSON.stringify(picked));
     finishWelcome();
-    router.replace("/");
+    router.replace(INTERESTS.find((x) => x.id === picked[0])?.href ?? "/");
     router.push("/tour");
   };
   return (
@@ -40,7 +60,7 @@ export function WelcomeScreen() {
       <View style={st.body}>
         <Rise>
           <Text style={st.h1}>{tt("أهلا بك على البحر")}</Text>
-          <Text style={st.p}>{tt("سؤالان فقط لنجهز لك التطبيق.")}</Text>
+          <Text style={st.p}>{tt("ثلاثة أسئلة لنجهز لك التطبيق.")}</Text>
         </Rise>
 
         <Rise delay={120} style={{ gap: 10 }}>
@@ -75,7 +95,25 @@ export function WelcomeScreen() {
           </View>
         </Rise>
 
-        <Rise delay={360} style={{ gap: 8, marginTop: 8 }}>
+        <Rise delay={360} style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={st.q}>{tt("ما الذي يهمك أكثر؟")}</Text>
+            <Text style={st.note}>{picked.length}/3</Text>
+          </View>
+          <View style={{ gap: 8 }}>
+            {INTERESTS.map((x) => {
+              const on = picked.includes(x.id);
+              return (
+                <Pressable key={x.id} onPress={() => toggle(x.id)} style={[st.box, on && st.boxOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                  <View style={[st.check, on && st.checkOn]}>{on && <Text style={st.checkT}>✓</Text>}</View>
+                  <Text style={st.boxT}>{x.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Rise>
+
+        <Rise delay={480} style={{ gap: 8, marginTop: 8 }}>
           <Button title={tt("ابدأ")} onPress={go} />
           <Text style={[st.note, { textAlign: "center" }]}>{tt("لا حاجة لحساب. تقدر تغير هذا لاحقا من المزيد.")}</Text>
         </Rise>
@@ -96,5 +134,11 @@ const st = StyleSheet.create({
   chip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: C.line, backgroundColor: C.card },
   chipOn: { backgroundColor: C.accent, borderColor: C.accent },
   chipT: { color: C.text, fontFamily: F.semi, fontSize: 14 },
+  box: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.card },
+  boxOn: { borderColor: C.accent, backgroundColor: C.cardHi },
+  boxT: { flex: 1, color: C.text, fontFamily: F.semi, fontSize: 15, textAlign: "left" },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+  checkOn: { backgroundColor: C.accent, borderColor: C.accent },
+  checkT: { color: C.onAccent, fontFamily: F.bold, fontSize: 14 },
   note: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left" },
 });

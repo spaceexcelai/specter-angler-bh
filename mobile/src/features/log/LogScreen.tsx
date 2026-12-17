@@ -1,5 +1,7 @@
-import { memo, useCallback, useEffect, useState } from "react";
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import * as ImagePicker from "expo-image-picker";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { COLORS, FISH, LURES, MAX_PHOTOS, fishName, label } from "../../core/catalog";
@@ -19,9 +21,14 @@ import { IS_RTL, LOCALE, tt } from "../../i18n";
 const fmtDate = (t: number) =>
   new Date(t).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
+type Filter = "all" | "caught" | "blank";
+
 export function LogScreen() {
+  const insets = useSafeAreaInsets();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [openId, setOpenId] = useState<string | null>(null);
   const reload = useCallback(async () => setTrips(await tripsStore.all()), []);
   useEffect(() => {
     reload();
@@ -41,33 +48,57 @@ export function LogScreen() {
   };
 
   const caught = trips.reduce((n, t) => n + (t.fish ? t.count : 0), 0);
-  // The lure that caught most, among trips that caught something.
   const lureCount = new Map<string, number>();
   trips.forEach((t) => t.fish && lureCount.set(t.lure, (lureCount.get(t.lure) ?? 0) + t.count));
   const bestLure = [...lureCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const rate = trips.length ? Math.round((trips.filter((t) => t.fish).length / trips.length) * 100) : 0;
   const [sharing, setSharing] = useState<Trip | null>(null);
+  const shown = trips.filter((t) => filter === "all" || (filter === "caught" ? !!t.fish : !t.fish));
 
   return (
-    <Screen>
-      <Text style={st.h1}>{tt("سجلي")}</Text>
-      <View style={st.stats}>
-        <Stat k={tt("الرحلات")} v={String(trips.length)} />
-        <Stat k={tt("الأسماك")} v={String(caught)} />
-        <Stat k={tt("أنجح طعم")} v={bestLure ?? "—"} />
-      </View>
-      <Insights trips={trips} />
-      {sharing && <ShareCard trip={sharing} onClose={() => setSharing(null)} />}
-      {!open ? (
-        <Button title={tt("+ سجل رحلة")} onPress={() => setOpen(true)} />
-      ) : (
-        <NewTrip onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
-      )}
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Screen>
+        <Text style={st.h1}>{tt("سجلي")}</Text>
+        <View style={st.stats}>
+          <Stat k={tt("الرحلات")} n={trips.length} tint="#2f8fa3" />
+          <Stat k={tt("الأسماك")} n={caught} tint="#3aa57a" />
+          <Stat k={tt("نسبة النجاح")} n={rate} suffix="%" tint="#d59b2f" />
+        </View>
+        {!!bestLure && (
+          <View style={st.best}>
+            <Text style={st.bestK}>{tt("أنجح طعم")}</Text>
+            <Text style={st.bestV}>{label(bestLure)}</Text>
+          </View>
+        )}
+        <Insights trips={trips} />
+        {sharing && <ShareCard trip={sharing} onClose={() => setSharing(null)} />}
 
-      {trips.length === 0 && !open && <P mute>{tt("لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.")}</P>}
-      {trips.map((t) => (
-        <TripCard key={t.id} t={t} onDelete={() => remove(t)} onShare={() => setSharing(t)} />
-      ))}
-    </Screen>
+        <View style={st.filters}>
+          {([["all", tt("الكل")], ["caught", tt("صدت")], ["blank", tt("لم أصطد")]] as [Filter, string][]).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setFilter(k)} style={[st.opt, filter === k && st.optOn]} accessibilityState={{ selected: filter === k }}>
+              <Text style={[st.optT, filter === k && { color: C.onAccent }]}>{l}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {trips.length === 0 && <P mute>{tt("لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.")}</P>}
+        {shown.map((t) => (
+          <TripCard key={t.id} t={t} open={openId === t.id} onToggle={() => setOpenId(openId === t.id ? null : t.id)} onDelete={() => remove(t)} onShare={() => setSharing(t)} />
+        ))}
+        <View style={{ height: 70 }} />
+      </Screen>
+
+      <Pressable style={[st.fab, { bottom: 16 }]} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={tt("+ سجل رحلة")}>
+        <Text style={st.fabT}>＋</Text>
+        <Text style={st.fabL}>{tt("سجل رحلة")}</Text>
+      </Pressable>
+
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24, gap: 12 }}>
+          <NewTrip onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
+        </ScrollView>
+      </Modal>
+    </View>
   );
 }
 
@@ -220,43 +251,71 @@ function Insights({ trips }: { trips: Trip[] }) {
   );
 }
 
-const Stat = ({ k, v }: { k: string; v: string }) => (
-  <View style={st.stat}>
-    <Text style={st.statV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
-    <Text style={st.statK}>{k}</Text>
-  </View>
-);
-
-const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onDelete: () => void; onShare: () => void }) {
-  const c = t.conditions;
+function Stat({ k, n, suffix = "", tint }: { k: string; n: number; suffix?: string; tint: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = v.addListener(({ value }) => setShown(Math.round(value)));
+    Animated.timing(v, { toValue: n, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    return () => v.removeListener(id);
+  }, [n, v]);
   return (
-    <Card>
+    <View style={[st.stat, { borderColor: tint }]}>
+      <Text style={[st.statV, { color: tint }]} numberOfLines={1}>{shown}{suffix}</Text>
+      <Text style={st.statK}>{k}</Text>
+    </View>
+  );
+}
+
+const TripCard = memo(function TripCard({ t, open, onToggle, onDelete, onShare }: { t: Trip; open: boolean; onToggle: () => void; onDelete: () => void; onShare: () => void }) {
+  const c = t.conditions;
+  const tint = t.fish ? "#3aa57a" : C.mute;
+  return (
+    <Pressable onPress={onToggle} style={[st.trip, open && { borderColor: C.accent }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
       <View style={st.row}>
-        <View style={{ flex: 1 }}>
-          <Text style={st.title}>{label(t.spotName)}</Text>
-          <Text style={st.sub}>{fmtDate(t.at)}</Text>
+        {t.photos[0] ? (
+          <Image source={{ uri: t.photos[0] }} style={st.tThumb} />
+        ) : (
+          <View style={[st.tThumb, { backgroundColor: tint, alignItems: "center", justifyContent: "center" }]}>
+            <Svg width={30} height={20} viewBox="0 0 30 20"><Path d="M2 10 C8 1 18 1 23 10 C18 19 8 19 2 10Z M22 10 L29 4 L29 16Z" fill="#fff" /></Svg>
+          </View>
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={st.title} numberOfLines={1}>{t.fish ? `${fishName(t.fish)} × ${t.count}` : tt("لم أصطد شيئا")}</Text>
+          <Text style={st.sub} numberOfLines={1}>{label(t.spotName)} · {fmtDate(t.at)}</Text>
+          <View style={st.mini}>
+            <Text style={st.miniT}>{label(t.lure)}</Text>
+            {c?.wind != null && <Text style={st.miniT}>{tt("الريح")} {Math.round(c.wind)}</Text>}
+            {!!c?.tideState && <Text style={st.miniT} numberOfLines={1}>{label(c.tideState).split(" (")[0]}</Text>}
+          </View>
         </View>
-        {c && <Text style={[st.badge, { color: scoreHex(c.score), borderColor: scoreHex(c.score) }]}>{c.score}</Text>}
+        {c && (
+          <View style={[st.score, { backgroundColor: scoreHex(c.score) }]}>
+            <Text style={st.scoreT}>{c.score}</Text>
+          </View>
+        )}
       </View>
-      <P>
-        {t.fish ? `${fishName(t.fish)} × ${t.count}` : tt("لم أصطد شيئا")} · {label(t.lure)} · {label(t.color)}
-      </P>
-      {!!t.note && <P mute>{t.note}</P>}
-      {c && (
-        <P mute>
-          {[label(c.tideState), `${tt("الريح")} ${c.wind != null ? Math.round(c.wind) : "—"} ${tt("كم/س")}`, `${tt("الموج")} ${c.wave != null ? c.wave.toFixed(1) : "—"} ${tt("م")}`, label(c.moon ?? "")].filter(Boolean).join(" · ")}
-        </P>
+      {open && (
+        <View style={{ gap: 8, marginTop: 10 }}>
+          <P>{label(t.lure)} · {label(t.color)}</P>
+          {!!t.note && <P mute>{t.note}</P>}
+          {c && (
+            <P mute>
+              {[label(c.tideState), `${tt("الريح")} ${c.wind != null ? Math.round(c.wind) : "—"} ${tt("كم/س")}`, `${tt("الموج")} ${c.wave != null ? c.wave.toFixed(1) : "—"} ${tt("م")}`, label(c.moon ?? "")].filter(Boolean).join(" · ")}
+            </P>
+          )}
+          {t.photos.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {t.photos.map((u, i) => <Image key={i} source={{ uri: u }} style={st.photo} />)}
+            </ScrollView>
+          )}
+          <View style={[st.row, { justifyContent: "space-between" }]}>
+            <Pressable onPress={onShare} accessibilityRole="button"><Text style={st.share}>{tt("شارك صورة الصيدة")}</Text></Pressable>
+            <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>{tt("حذف")}</Text></Pressable>
+          </View>
+        </View>
       )}
-      {t.photos.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {t.photos.map((u, i) => <Image key={i} source={{ uri: u }} style={st.photo} />)}
-        </ScrollView>
-      )}
-      <View style={[st.row, { justifyContent: "space-between", marginTop: 4 }]}>
-        <Pressable onPress={onShare} accessibilityRole="button"><Text style={st.share}>{tt("شارك صورة الصيدة")}</Text></Pressable>
-        <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>{tt("حذف")}</Text></Pressable>
-      </View>
-    </Card>
+    </Pressable>
   );
 });
 
@@ -276,7 +335,20 @@ const st = StyleSheet.create({
   photo: { width: 180, height: 135, borderRadius: 14 },
   h1: { color: C.text, fontFamily: F.display, fontSize: 30, lineHeight: 44, textAlign: "left" },
   stats: { flexDirection: "row", gap: 8 },
-  stat: { flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 2 },
+  stat: { flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 2 },
+  best: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, paddingVertical: 10, paddingHorizontal: 14 },
+  bestK: { color: C.mute, fontFamily: F.reg, fontSize: 13 },
+  bestV: { color: C.accent, fontFamily: F.bold, fontSize: 15 },
+  filters: { flexDirection: "row", gap: 8 },
+  trip: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 10 },
+  tThumb: { width: 64, height: 64, borderRadius: 14 },
+  mini: { flexDirection: "row", gap: 6, flexWrap: "wrap", marginTop: 2 },
+  miniT: { color: C.text, fontFamily: F.reg, fontSize: 11, backgroundColor: C.cardHi, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1, overflow: "hidden" },
+  score: { minWidth: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  scoreT: { color: "#06121a", fontFamily: F.bold, fontSize: 14 },
+  fab: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.accent, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 22, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  fabT: { color: C.onAccent, fontFamily: F.bold, fontSize: 20, lineHeight: 22 },
+  fabL: { color: C.onAccent, fontFamily: F.bold, fontSize: 15 },
   statV: { color: C.accent, fontFamily: F.display, fontSize: 24, lineHeight: 34 },
   statK: { color: C.mute, fontFamily: F.reg, fontSize: 12 },
   share: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
