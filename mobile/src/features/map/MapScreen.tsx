@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { track } from "../../lib/telemetry";
 import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
@@ -26,6 +27,7 @@ import { MapSearch } from "./MapSearch";
 import { LayersSheet, type LayerKey } from "./LayersSheet";
 import { PIN_IMAGES } from "./mapConfig";
 import { AreaList } from "./AreaList";
+import { DataQuality } from "./DataQuality";
 import { oceanSource, satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
 import { usePro } from "../pro/pro";
@@ -219,6 +221,7 @@ export function MapScreen() {
       await saveArea(areaName.trim() || tt("منطقتي"), b, (pct) =>
         setSaving(pct < 0 ? { stage: "error", msg: tt("انقطع التحميل. تأكد من الإنترنت وأعد المحاولة.") } : pct >= 100 ? { stage: "done" } : { stage: "loading", pct }),
       );
+      track("offline_saved");
     } catch {
       setSaving({ stage: "error", msg: tt("تعذر بدء التحميل.") });
     }
@@ -435,6 +438,7 @@ export function MapScreen() {
   const save = async () => {
     if (!pending) return;
     const s = await spotsStore.add({ name: name.trim() || tt("نقطة {0}", spots.length + 1), kind: spotKind, ...pending });
+    track("spot_saved");
     await reloadSpots();
     setPending(null);
     setName("");
@@ -882,6 +886,12 @@ export function MapScreen() {
             onSpot={(s) => { setSelected(s.id); setFocus({ lat: s.lat, lng: s.lng, key: s.id + Date.now() }); }}
             onHarbour={(h) => { setHazSel(null); setHarbSel(h); setFocus({ lat: h.lat, lng: h.lng, key: `h${h.lat},${h.lng},${Date.now()}` }); }}
             onHazard={(h) => { setHarbSel(null); setHazSel(h); setFocus({ lat: h.lat, lng: h.lng, key: `z${h.lat},${h.lng},${Date.now()}` }); }}
+          />
+          <DataQuality
+            view={view}
+            depthData={depthData}
+            harbours={harb ? harbList : null}
+            hazards={haz ? hazList : null}
           />
           <Pressable onPress={() => router.navigate("/spots")} accessibilityRole="link">
             <Text style={st.link}>{tt("إدارة نقاطي (")}{spots.length})</Text>

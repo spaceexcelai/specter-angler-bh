@@ -4,6 +4,7 @@ import { tap } from "../../components/ui";
 import type { Country } from "../../core/countries";
 import { C, F } from "../../theme";
 import { tt } from "../../i18n";
+import { NUMBERS_REVIEWED, ReadyCheck } from "./ReadyCheck";
 
 const call = (n: string) => {
   tap();
@@ -33,6 +34,8 @@ export function EmergencyCard({ country, compact = false }: { country: Country; 
       )}
       <Text style={st.note}>{tt("في البحر: نداء الاستغاثة على القناة 16 في جهاز اللاسلكي (VHF).")}</Text>
       {country.unverified && <Text style={st.note}>{tt("تأكد من رقم الطوارئ البحرية المحلي قبل الخروج، فالأرقام تختلف بين المناطق.")}</Text>}
+      {!compact && !country.unverified && <Text style={st.note}>{tt("آخر مراجعة للأرقام: {0}", tt(NUMBERS_REVIEWED))}</Text>}
+      {!compact && <ReadyCheck country={country} />}
       {!compact && (
         <Text style={st.note}>
           {tt("الالتزام بأنظمة الصيد في")} {country.name} {tt("ومواسم المنع والأحجام والتراخيص مسؤولية المستخدم، والجهة المختصة بها:")} {country.fisheries}.

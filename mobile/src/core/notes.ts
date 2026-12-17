@@ -99,6 +99,7 @@ export async function addNote(p: { key: string; lat: number; lng: number; body: 
     lang: p.lang.slice(0, 8),
   });
   if (error) throw new Error(/too many/i.test(error.message) ? "وصلت إلى حد 20 ملاحظة في اليوم" : error.message);
+  void import("../lib/telemetry").then((m) => m.track("note_posted")).catch(() => {});
 }
 
 export async function deleteNote(id: string) {

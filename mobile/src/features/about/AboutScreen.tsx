@@ -1,7 +1,11 @@
 import { Linking, Text } from "react-native";
+import { track } from "../../lib/telemetry";
 import { Card, H2, P, Screen } from "../../components/ui";
 import { FES_ATTRIBUTION } from "../../core/tide";
-import { PRIVACY_URL, TERMS_URL } from "../../core/legal";
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../../core/legal";
+import { collectMyData } from "../../core/exportData";
+import { shareTextFile } from "../../lib/shareFile";
+import { APP_VERSION_LINE } from "../../core/version";
 import { C, F } from "../../theme";
 import { tt } from "../../i18n";
 
@@ -31,6 +35,22 @@ export function AboutScreen() {
         <H2>{tt("الخصوصية والشروط")}</H2>
         <Link label={tt("سياسة الخصوصية")} url={PRIVACY_URL} />
         <Link label={tt("شروط الاستخدام")} url={TERMS_URL} />
+        <Text
+          style={{ color: C.accent, fontFamily: F.semi, textAlign: "left" }}
+          onPress={async () => { track("export"); await shareTextFile(`anglerfolk-data-${new Date().toISOString().slice(0, 10)}.json`, await collectMyData(), "application/json"); }}
+          accessibilityRole="button"
+        >
+          {tt("صدر بياناتي (ملف JSON)")}
+        </Text>
+        <P mute>{tt("الملف فيه نقاطك ورحلاتك ومساراتك وإعداداتك، وملاحظاتك المنشورة إن كان لك حساب.")}</P>
+      </Card>
+      <Card>
+        <H2>{tt("اقتراح أو مشكلة")}</H2>
+        <P>{tt("أرسل اقتراحا أو أبلغ عن مشكلة. نقرأ كل رسالة ونستفيد منها في التحديثات.")}</P>
+        <Link
+          label={SUPPORT_EMAIL}
+          url={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("ANGLERFOLK")}&body=${encodeURIComponent(`\n\n---\n${APP_VERSION_LINE()}`)}`}
+        />
       </Card>
       <Card>
         <H2>{tt("مصادر البيانات")}</H2>

@@ -1,5 +1,6 @@
 // The place every screen is looking at: one of the angler's spots, or the default.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { trackOpen } from "../lib/telemetry";
 import { spotsStore, tideCalStore, type Spot } from "../lib/local";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Craft } from "../core/safety";
@@ -33,6 +34,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
       if (!id) return;
       const c = countryById(id);
       setCountryState(c);
+      trackOpen(c.id);
       setPlace((p) => (p.spotId ? p : home(c)));
     });
   }, []);

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { track } from "../../lib/telemetry";
 import { Alert, Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -153,6 +154,7 @@ function NewTrip({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
         : undefined,
     });
     setBusy(false);
+    track("trip_logged");
     onDone();
   };
 

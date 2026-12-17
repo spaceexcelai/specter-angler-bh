@@ -12,6 +12,25 @@ import { PlaceProvider } from "../features/place";
 import { ProProvider } from "../features/pro/pro";
 import { C, F, IS_DAY } from "../theme";
 import { IS_RTL, LANG, tt } from "../i18n";
+import { Pressable, Text } from "react-native";
+import { type ErrorBoundaryProps } from "expo-router";
+import { installErrorHandlers, reportError } from "../lib/telemetry";
+
+installErrorHandlers();
+
+/** A screen that crashed: report it, and let the angler try again instead of a blank app. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  reportError(error, "boundary", true);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 }}>
+      <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 18, textAlign: "center" }}>{tt("حدث خطأ غير متوقع")}</Text>
+      <Text style={{ color: C.mute, fontFamily: F.reg, fontSize: 14, textAlign: "center" }}>{tt("أرسلنا تقريرا بالخطأ دون أي بيانات شخصية. جرب مرة أخرى.")}</Text>
+      <Pressable onPress={retry} style={{ backgroundColor: C.accent, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 22 }} accessibilityRole="button">
+        <Text style={{ color: C.onAccent, fontFamily: F.bold, fontSize: 15 }}>{tt("أعد المحاولة")}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 // Arabic: right-to-left; English: left-to-right. A change of direction shows after the app restarts.
 I18nManager.allowRTL(IS_RTL);

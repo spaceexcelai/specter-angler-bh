@@ -15,7 +15,7 @@ import type { MapView } from "./mapConfig";
 type Tab = "spots" | "harb" | "haz";
 type Row = { key: string; title: string; sub: string; lat: number; lng: number; km: number; pick: () => void };
 
-function inView(p: LatLng, b: MapView["bounds"]) {
+export function inView(p: LatLng, b: MapView["bounds"]) {
   if (!b) return true;
   const [x1, y1, x2, y2] = b;
   return p.lng >= Math.min(x1, x2) && p.lng <= Math.max(x1, x2) && p.lat >= Math.min(y1, y2) && p.lat <= Math.max(y1, y2);
