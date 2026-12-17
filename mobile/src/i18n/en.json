@@ -1151,5 +1151,13 @@
 "الضوء": "Light",
 "الصيد": "Fishing",
 "أفضل ساعة في اليوم": "Best hour of the day",
-"عرض البحر": "Offshore"
+"عرض البحر": "Offshore",
+"الماء يرتفع": "Water rising",
+"الماء ينخفض": "Water falling",
+"متبق": "left",
+"معامل": "Coef.",
+"اسحب إصبعك على المنحنى لترى مستوى الماء في أي ساعة.": "Drag your finger along the curve to see the water level at any hour.",
+"رحلتي": "My trips",
+"اكتشف": "Discover",
+"الحساب والإعدادات": "Account & settings"
 }
