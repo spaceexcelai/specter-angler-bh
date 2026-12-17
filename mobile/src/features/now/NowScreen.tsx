@@ -1,20 +1,19 @@
-import { memo, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { router } from "expo-router";
-import { Button, Card, ErrorBox, H2, Loading, P, Rise, fmtTime } from "../../components/ui";
-import { bestWindow, scoreHex, type Scored } from "../../core/score";
-import { moonName } from "../../core/astro";
+import { Button, ErrorBox, Loading, P, fmtTime } from "../../components/ui";
+import { bestWindow, type Scored } from "../../core/score";
 import { CRAFT_NAME, verdict } from "../../core/safety";
 import { C, F } from "../../theme";
 import { currentHour, useConditions } from "../useConditions";
 import { PlacePicker } from "../spots/PlacePicker";
 import { CraftPicker, SafetyCard } from "./SafetyCard";
 import { usePlace } from "../place";
-import { usePro } from "../pro/pro";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
 import { AlertsCard } from "./AlertsCard";
+import { ForecastBoard } from "./ForecastBoard";
 import { LOCALE, tt } from "../../i18n";
 
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" });
@@ -29,7 +28,7 @@ export function NowScreen() {
 
   return (
     <ScrollView style={st.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <HeroScene country={country.id} phase={phaseAt(now, place.lat, place.lng)} height={360 + insets.top}>
+      <HeroScene country={country.id} phase={phaseAt(now, place.lat, place.lng)} height={250 + insets.top}>
         <View style={[st.top, { paddingTop: insets.top + 14 }]}>
           <View style={{ flex: 1 }}>
             <Text style={st.date}>{DAY.format(now)}</Text>
@@ -112,124 +111,17 @@ function NowBody({ scored }: { scored: Scored[] }) {
 
   return (
     <>
+      <ForecastBoard scored={scored} nowIdx={start} />
+
       <SafetyCard scored={scored} idx={start} />
       {unsafe && <P>{tt("للسمك وقت جيد، لكن البحر الآن غير مناسب لـ")}{CRAFT_NAME[craft]}.</P>}
 
-      <Rise delay={80} style={st.tiles}>
-        <Tile k={tt("الريح")} v={r.wind != null ? `${Math.round(r.wind)}` : "—"} u={tt("كم/س")} />
-        <Tile k={tt("الموج")} v={r.wave != null ? r.wave.toFixed(1) : "—"} u={tt("متر")} />
-        <Tile k={tt("المد")} v={cur.tideState.split(" (")[0].split(":")[0]} />
-        <Tile k={tt("الماء")} v={r.sst != null ? `${Math.round(r.sst)}°` : "—"} u={tt("مئوية")} />
-      </Rise>
-
       <Button title={tt("ماذا أربط الآن؟")} onPress={() => router.navigate("/rig")} />
-
-      <Card>
-        <H2>{tt("الساعات القادمة")}</H2>
-        <View style={st.bars} accessibilityLabel={tt("تقييم الساعات القادمة")}>
-          {next.map((x) => (
-            <Bar key={+x.row.t} s={x} now={x === cur} />
-          ))}
-        </View>
-        <View style={st.ticks}>
-          {next.map((x, i) =>
-            i % 6 === 0 ? (
-              <Text key={+x.row.t} style={[st.tick, { left: `${(i / next.length) * 100}%` }]}>
-                {x.row.t.getHours()}:00
-              </Text>
-            ) : null,
-          )}
-        </View>
-        <P mute>{tt("الأخضر وقت ممتاز، والذهبي متوسط، والأحمر ضعيف. العمود المضيء هو الساعة الحالية.")}</P>
-      </Card>
-
-      <BestDays scored={scored} />
       <AlertsCard scored={scored} />
 
-      <Card>
-        <H2>{tt("لماذا هذا التقييم")}</H2>
-        {cur.why.length === 0 && <P mute>{tt("الظروف عادية، لا عامل بارز.")}</P>}
-        {cur.why.map(([sign, text], i) => (
-          <P key={i}>
-            <Text style={{ color: sign === "+" ? C.good : C.bad }}>{sign === "+" ? "▲ " : "▼ "}</Text>
-            {text}
-          </P>
-        ))}
-      </Card>
-
-      <Card>
-        <H2>{tt("تفاصيل البحر")}</H2>
-        <View style={st.chips}>
-          <Chip k={tt("الضغط")} v={cur.p3 != null ? tt("{0}{1} خلال 3 س", cur.p3 > 0 ? "+" : "", cur.p3.toFixed(1)) : "—"} />
-          <Chip k={tt("القمر")} v={moonName(cur.moon)} />
-          <Chip k={tt("الهبات")} v={r.gust != null ? tt("{0} كم/س", Math.round(r.gust)) : "—"} />
-        </View>
-      </Card>
     </>
   );
 }
-
-const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long" });
-
-/** The coming days, best first by their best two hours (the "when"). */
-function BestDays({ scored }: { scored: Scored[] }) {
-  const { unlocked, gate } = usePro();
-  const days: { d: Date; best: Scored }[] = [];
-  const seen = new Set<string>();
-  for (const x of scored) {
-    const k = x.row.t.toDateString();
-    if (seen.has(k)) continue;
-    seen.add(k);
-    const b = bestWindow(scored, x.row.t);
-    if (b) days.push({ d: x.row.t, best: b });
-  }
-  if (days.length < 2) return null;
-  const top = Math.max(...days.map((x) => x.best.score));
-  return (
-    <Card>
-      <H2>{tt("أفضل الأيام القادمة")}</H2>
-      {days.slice(0, 7).map(({ d, best }, i) => {
-        const isTop = best.score === top;
-        return (
-          <View key={d.toDateString()} style={st.dayRow}>
-            <Text style={[st.dayName, isTop && { color: C.accent }]}>{i === 0 ? tt("اليوم") : i === 1 ? tt("غدا") : WEEKDAY.format(d)}</Text>
-            {unlocked ? (
-              <>
-                <Text style={st.dayTime}>{fmtTime(best.row.t)}</Text>
-                <View style={[st.dayPill, { backgroundColor: scoreHex(best.score) }]}>
-                  <Text style={st.dayPillT}>{best.score}</Text>
-                </View>
-              </>
-            ) : (
-              <Text style={st.dayLock}>{tt("برو")}</Text>
-            )}
-          </View>
-        );
-      })}
-      {!unlocked && <Button title={tt("اعرف أفضل الأيام مع برو")} kind="ghost" onPress={() => gate("days")} />}
-      <P mute>{tt("الوقت المعروض بداية أفضل ساعتين في ذلك اليوم.")}</P>
-    </Card>
-  );
-}
-
-const Tile = ({ k, v, u }: { k: string; v: string; u?: string }) => (
-  <View style={st.tile}>
-    <Text style={st.tileK}>{k}</Text>
-    <Text style={st.tileV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
-    {!!u && <Text style={st.tileU}>{u}</Text>}
-  </View>
-);
-
-const Bar = memo(function Bar({ s, now }: { s: Scored; now: boolean }) {
-  return <View style={[st.bar, { height: Math.max(6, s.score * 0.7), backgroundColor: scoreHex(s.score), opacity: now ? 1 : 0.7 }, now && st.barNow]} />;
-});
-
-const Chip = ({ k, v }: { k: string; v: string }) => (
-  <View style={st.chip}>
-    <Text style={st.chipK}>{k}</Text>
-    <Text style={st.chipV}>{v}</Text>
-  </View>
-);
 
 const glassBg = "rgba(6,18,26,0.42)";
 const st = StyleSheet.create({
