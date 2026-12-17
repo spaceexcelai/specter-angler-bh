@@ -110,7 +110,7 @@ function FishList() {
         ))}
       </View>
       {list.map((f, i) => (
-        <FishCard key={f.id} f={f} real={bySci.get(f.sci)} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} delay={i * 40} />
+        <FishCard key={f.id} f={f} real={bySci.get(GROUP_PHOTO[f.sci] ?? f.sci)} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} delay={i * 40} />
       ))}
       {filter === "danger" && <FirstAid />}
       {filter === "all" && <AllSpecies list={species} sea={sea} />}
@@ -214,6 +214,15 @@ const FishCard = memo(function FishCard({ f, real, open, onToggle, delay }: { f:
     </Rise>
   );
 });
+
+/** Guide entries that cover a group: the photo of one common member. */
+const GROUP_PHOTO: Record<string, string> = {
+  "Caranx / Carangoides spp.": "Caranx ignobilis",
+  "Siganus spp.": "Siganus sutor",
+  "Sphyraena spp.": "Sphyraena jello",
+  "Pterois spp.": "Pterois miles",
+  Dasyatidae: "Pastinachus sephen",
+};
 
 /** Arabic name in Arabic, else the English one (iNaturalist has Arabic names for a few). */
 const spName = (x: Species) => (IS_AR ? x.ar || x.en : x.en || x.ar) || x.sci;
