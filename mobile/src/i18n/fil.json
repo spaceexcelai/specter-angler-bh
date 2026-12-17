@@ -1140,5 +1140,11 @@
 "لا شيء هنا. حرك الخريطة أو كبرها.": "Walang laman dito. Igalaw o i-zoom ang mapa.",
 "الطبقات": "Mga layer",
 "البحر": "Dagat",
-"النقاط": "Mga lugar"
+"النقاط": "Mga lugar",
+"كل الأنواع بالصور ({0})": "Lahat ng uri na may larawan ({0})",
+"كل أنواع {0} بالصور ({1})": "Lahat ng uri sa {0} na may larawan ({1})",
+"ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي": "Maghanap gamit ang pangalang Arabic, Ingles o siyentipiko",
+"عرض المزيد": "Ipakita pa",
+"الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.": "Mga larawan mula sa iNaturalist na may lisensyang pumapayag sa ganitong gamit, bawat isa may pangalan ng kumuha.",
+"المزيد عن هذا النوع": "Higit pa tungkol sa uring ito"
 }

@@ -1140,5 +1140,11 @@
 "لا شيء هنا. حرك الخريطة أو كبرها.": "Không có gì ở đây. Di chuyển hoặc phóng to bản đồ.",
 "الطبقات": "Lớp",
 "البحر": "Biển",
-"النقاط": "Địa điểm"
+"النقاط": "Địa điểm",
+"كل الأنواع بالصور ({0})": "Tất cả loài có ảnh ({0})",
+"كل أنواع {0} بالصور ({1})": "Tất cả loài ở {0} có ảnh ({1})",
+"ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي": "Tìm theo tên tiếng Ả Rập, tiếng Anh hoặc tên khoa học",
+"عرض المزيد": "Xem thêm",
+"الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.": "Ảnh từ iNaturalist theo giấy phép cho phép sử dụng này, mỗi ảnh ghi tên tác giả.",
+"المزيد عن هذا النوع": "Thêm về loài này"
 }

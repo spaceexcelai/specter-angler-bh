@@ -1,5 +1,5 @@
-import { memo, useState } from "react";
-import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { memo, useEffect, useMemo, useState } from "react";
+import { Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { SvgXml } from "react-native-svg";
 import { useLocalSearchParams } from "expo-router";
@@ -12,6 +12,7 @@ import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../li
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
 import { IS_RTL, tt } from "../../i18n";
 import { SEA_NAME, SEAS, seasFor, type Sea } from "../../core/seas";
+import { LICENSE_NAME, loadSpecies, pageUrl, photoUrl, speciesFor, type Species } from "../../core/fishPhotos";
 
 type Tab = "fish" | "lures" | "gear" | "terms";
 const TABS: [Tab, string][] = [["fish", tt("الأسماك")], ["lures", tt("الطعوم")], ["gear", tt("المعدات")], ["terms", tt("المصطلحات")]];
@@ -48,16 +49,26 @@ export function Rich({ s, style }: { s: string; style?: object }) {
 }
 
 /** A real photo when one is licensed, else the drawing; a broken link falls back to the drawing. */
-function Picture({ photo, svg, h, label }: { photo: Photo | null; svg: string | null; h: number; label: string }) {
+function Picture({ photo, svg, h, label, real }: { photo: Photo | null; svg: string | null; h: number; label: string; real?: Species }) {
   const [err, setErr] = useState(false);
+  const [err2, setErr2] = useState(false);
   if (photo && !err) {
     return <Image source={{ uri: commonsImg(photo.file, 800) }} style={[st.pic, { height: h }]} resizeMode="cover" onError={() => setErr(true)} accessibilityLabel={label} />;
+  }
+  if (real && !err2) {
+    return <Image source={{ uri: photoUrl(real) }} style={[st.pic, { height: h }]} resizeMode="cover" onError={() => setErr2(true)} accessibilityLabel={label} />;
   }
   return <View style={[st.pic, st.picBg, { height: h }]}>{svg ? <SvgXml xml={svg} width="80%" height={h * 0.8} /> : null}</View>;
 }
 
-const Credit = ({ photo }: { photo: Photo | null }) =>
-  photo ? (
+const RealCredit = ({ s }: { s: Species }) => (
+  <Pressable onPress={() => Linking.openURL(pageUrl(s))} accessibilityRole="link">
+    <Text style={st.credit}>{tt("صورة:")} {s.credit.replace(/^\(c\)\s*/i, "")} · {LICENSE_NAME[s.license]} · iNaturalist</Text>
+  </Pressable>
+);
+
+const Credit = ({ photo, real }: { photo: Photo | null; real?: Species }) =>
+  !photo && real ? <RealCredit s={real} /> : photo ? (
     <Pressable onPress={() => Linking.openURL(commonsPage(photo.file))} accessibilityRole="link">
       <Text style={st.credit}>{tt("صورة:")} {photo.by || "Wikimedia Commons"}{photo.lic ? ` · ${photo.lic}` : ""} · Wikimedia Commons{photo.note ? ` · ${photo.note}` : ""}</Text>
     </Pressable>
@@ -72,6 +83,13 @@ function FishList() {
   const [sea, setSea] = useState<Sea | "all">(mine[0]);
   const [open, setOpen] = useState<string | null>(null);
   const seaOrder = [...mine, ...SEAS.filter((s) => !mine.includes(s))];
+  const [species, setSpecies] = useState<Species[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadSpecies().then((l) => live && setSpecies(l));
+    return () => { live = false; };
+  }, []);
+  const bySci = useMemo(() => new Map(species.map((x) => [x.sci, x])), [species]);
   const list = GUIDE.fish
     .filter((f) => sea === "all" || f.seas.includes(sea))
     .filter((f) => filter === "all" || (filter === "danger" ? isDanger(f) : f.tags.includes("lure")));
@@ -92,14 +110,15 @@ function FishList() {
         ))}
       </View>
       {list.map((f, i) => (
-        <FishCard key={f.id} f={f} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} delay={i * 40} />
+        <FishCard key={f.id} f={f} real={bySci.get(f.sci)} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} delay={i * 40} />
       ))}
       {filter === "danger" && <FirstAid />}
+      {filter === "all" && <AllSpecies list={species} sea={sea} />}
     </>
   );
 }
 
-const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish; open: boolean; onToggle: () => void; delay: number }) {
+const FishCard = memo(function FishCard({ f, real, open, onToggle, delay }: { f: Fish; real?: Species; open: boolean; onToggle: () => void; delay: number }) {
   const danger = isDanger(f);
   const fn = f.ar;
   const [name, setName] = useState(myFishName(f.id));
@@ -141,7 +160,7 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
         {mine ? (
           <Image source={{ uri: mine }} style={[st.pic, { height: open ? 200 : 140 }]} resizeMode="cover" accessibilityLabel={name ?? fn} />
         ) : (
-          <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={fn} />
+          <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={fn} real={real} />
         )}
         <View style={st.cardBody}>
           <View style={st.row}>
@@ -161,7 +180,7 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
                   <Text style={st.p}>{f.warn}</Text>
                 </View>
               )}
-              {mine ? <Text style={st.credit}>{tt("صورتك. الصورة الأصلية تعود إذا حذفتها.")}</Text> : <Credit photo={f.photo} />}
+              {mine ? <Text style={st.credit}>{tt("صورتك. الصورة الأصلية تعود إذا حذفتها.")}</Text> : <Credit photo={f.photo} real={real} />}
 
               <View style={st.mineBox}>
                 <Text style={st.secT}>{tt("اسمها عندكم وصورتك")}</Text>
@@ -195,6 +214,54 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
     </Rise>
   );
 });
+
+/** Every saltwater species of the sea with a real photo (the guide above covers the main ones in depth). */
+function AllSpecies({ list, sea }: { list: Species[]; sea: Sea | "all" }) {
+  const [q, setQ] = useState("");
+  const [n, setN] = useState(24);
+  const [pick, setPick] = useState<Species | null>(null);
+  const all = useMemo(() => speciesFor(list, sea, q), [list, sea, q]);
+  useEffect(() => setN(24), [sea, q]);
+  if (!list.length) return null;
+  return (
+    <View style={{ gap: 10, marginTop: 8 }}>
+      <H2>{sea === "all" ? tt("كل الأنواع بالصور ({0})", String(all.length)) : tt("كل أنواع {0} بالصور ({1})", SEA_NAME[sea], String(all.length))}</H2>
+      <TextInput style={st.in} value={q} onChangeText={setQ} placeholder={tt("ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي")} placeholderTextColor={C.mute} />
+      <View style={st.grid}>
+        {all.slice(0, n).map((x) => (
+          <Pressable key={x.id} style={st.tile} onPress={() => setPick(x)} accessibilityRole="button" accessibilityLabel={x.ar || x.en || x.sci}>
+            <Image source={{ uri: photoUrl(x) }} style={st.tileImg} resizeMode="cover" />
+            <View style={{ padding: 8, gap: 2 }}>
+              <Text style={st.tileName} numberOfLines={2}>{x.ar || x.en || x.sci}</Text>
+              <Text style={st.tileSci} numberOfLines={1}>{x.sci}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+      {all.length > n && <Small t={tt("عرض المزيد")} on={() => setN(n + 24)} />}
+      <Text style={st.credit}>{tt("الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.")}</Text>
+      <Modal visible={!!pick} transparent animationType="fade" onRequestClose={() => setPick(null)}>
+        <Pressable style={st.dim} onPress={() => setPick(null)}>
+          {pick && (
+            <Pressable style={st.pop} onPress={() => undefined}>
+              <Image source={{ uri: photoUrl(pick) }} style={{ width: "100%", height: 240 }} resizeMode="cover" />
+              <View style={{ padding: 14, gap: 4 }}>
+                <Text style={st.name}>{pick.ar || pick.en || pick.sci}</Text>
+                <Text style={st.en}>{[pick.ar && pick.en, pick.sci].filter(Boolean).join(" · ")}</Text>
+                <Text style={st.p}>{pick.seas.map((k) => SEA_NAME[k as Sea]).filter(Boolean).join("، ")}</Text>
+                <RealCredit s={pick} />
+                <View style={st.chips}>
+                  <Small t={tt("المزيد عن هذا النوع")} on={() => Linking.openURL(pageUrl(pick))} />
+                  <Small t={tt("إغلاق")} on={() => setPick(null)} strong />
+                </View>
+              </View>
+            </Pressable>
+          )}
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
 
 const Small = ({ t, on, strong }: { t: string; on: () => void; strong?: boolean }) => (
   <Pressable onPress={() => { tap(); on(); }} style={[st.chip, strong && st.chipOn]} accessibilityRole="button">
@@ -278,6 +345,13 @@ const st = StyleSheet.create({
   card: { backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.line, overflow: "hidden" },
   cardBody: { padding: 14, gap: 4 },
   pic: { width: "100%", backgroundColor: C.cardHi },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: { width: "48%", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, overflow: "hidden" },
+  tileImg: { width: "100%", height: 110, backgroundColor: C.cardHi },
+  tileName: { color: C.text, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
+  tileSci: { color: C.mute, fontFamily: F.reg, fontSize: 11, fontStyle: "italic", textAlign: "left" },
+  dim: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 18 },
+  pop: { backgroundColor: C.card, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderColor: C.line },
   picBg: { alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   name: { color: C.text, fontFamily: F.display, fontSize: 21, lineHeight: 32, textAlign: "left", flexShrink: 1 },

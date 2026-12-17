@@ -1140,5 +1140,11 @@
 "لا شيء هنا. حرك الخريطة أو كبرها.": "Tiada apa-apa di sini. Gerakkan atau zum peta.",
 "الطبقات": "Lapisan",
 "البحر": "Laut",
-"النقاط": "Tempat"
+"النقاط": "Tempat",
+"كل الأنواع بالصور ({0})": "Semua spesies bergambar ({0})",
+"كل أنواع {0} بالصور ({1})": "Semua spesies di {0} bergambar ({1})",
+"ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي": "Cari dengan nama Arab, Inggeris atau saintifik",
+"عرض المزيد": "Tunjuk lagi",
+"الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.": "Foto daripada iNaturalist dengan lesen yang membenarkan penggunaan ini, setiap satu dengan nama jurugambarnya.",
+"المزيد عن هذا النوع": "Lagi tentang spesies ini"
 }

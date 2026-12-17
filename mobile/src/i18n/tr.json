@@ -1140,5 +1140,11 @@
 "لا شيء هنا. حرك الخريطة أو كبرها.": "Burada bir şey yok. Haritayı kaydırın veya yakınlaştırın.",
 "الطبقات": "Katmanlar",
 "البحر": "Deniz",
-"النقاط": "Yerler"
+"النقاط": "Yerler",
+"كل الأنواع بالصور ({0})": "Fotoğraflı tüm türler ({0})",
+"كل أنواع {0} بالصور ({1})": "{0} bölgesindeki fotoğraflı tüm türler ({1})",
+"ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي": "Arapça, İngilizce veya bilimsel adla arayın",
+"عرض المزيد": "Daha fazla göster",
+"الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.": "Bu kullanıma izin veren lisanslarla iNaturalist fotoğrafları; her biri fotoğrafçısının adıyla.",
+"المزيد عن هذا النوع": "Bu tür hakkında daha fazla"
 }

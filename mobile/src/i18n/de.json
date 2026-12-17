@@ -1140,5 +1140,11 @@
 "لا شيء هنا. حرك الخريطة أو كبرها.": "Hier ist nichts. Karte verschieben oder zoomen.",
 "الطبقات": "Ebenen",
 "البحر": "Meer",
-"النقاط": "Orte"
+"النقاط": "Orte",
+"كل الأنواع بالصور ({0})": "Alle Arten mit Fotos ({0})",
+"كل أنواع {0} بالصور ({1})": "Alle Arten im Gebiet {0} mit Fotos ({1})",
+"ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي": "Nach arabischem, englischem oder wissenschaftlichem Namen suchen",
+"عرض المزيد": "Mehr anzeigen",
+"الصور من iNaturalist بتراخيص تسمح بالاستعمال، ولكل صورة اسم مصورها.": "Fotos von iNaturalist mit Lizenzen, die diese Nutzung erlauben, jeweils mit Namen des Fotografen.",
+"المزيد عن هذا النوع": "Mehr über diese Art"
 }
