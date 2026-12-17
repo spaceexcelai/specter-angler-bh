@@ -5,7 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
-  ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, PIN_IMAGES, SPOT_PIN_LAYOUT, SPOT_LABEL_LAYOUT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT, RELIEF_PAINT, HAZARD_CIRCLE_PAINT, HAZARD_LABEL_LAYOUT,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
@@ -113,10 +113,15 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       m.addSource("pending", { type: "geojson", data: pendingGeoJSON(null) });
       m.addLayer({ id: "pending-circle", type: "circle", source: "pending", paint: PENDING_CIRCLE_PAINT as never });
       m.addSource("spots", { type: "geojson", data: spotsGeoJSON([]) });
-      m.addLayer({ id: "spots-circle", type: "circle", source: "spots", paint: SPOT_CIRCLE_PAINT as never });
+      for (const [name, mod] of Object.entries(PIN_IMAGES)) {
+        const m0 = mod as unknown as string | { uri?: string; default?: string };
+        const url = typeof m0 === "string" ? m0 : (m0.uri ?? m0.default ?? "");
+        m.loadImage(url).then((img) => !m.hasImage(name) && m.addImage(name, img.data)).catch(() => undefined);
+      }
+      m.addLayer({ id: "spots-pin", type: "symbol", source: "spots", layout: SPOT_PIN_LAYOUT as never });
       m.addLayer({
         id: "spots-label", type: "symbol", source: "spots",
-        layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 1.4], "text-anchor": "top" },
+        layout: SPOT_LABEL_LAYOUT as never,
         paint: { "text-color": "#ffffff", "text-halo-color": "#07141f", "text-halo-width": 1.5 },
       });
       m.addSource("me", { type: "geojson", data: meGeoJSON(null) });
@@ -131,7 +136,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       viewCb.current?.({ lng: c.lng, lat: c.lat, zoom: m.getZoom(), bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] });
     });
     m.on("click", (e: MapMouseEvent) => {
-      const hit = m.queryRenderedFeatures(e.point, { layers: ready.current ? ["spots-circle", "harbours-circle", "hazards-circle"] : [] })[0];
+      const hit = m.queryRenderedFeatures(e.point, { layers: ready.current ? ["spots-pin", "harbours-circle", "hazards-circle"] : [] })[0];
       const id = hit?.properties?.id;
       const hi = hit?.layer?.id === "harbours-circle" ? hit.properties?.i : undefined;
       if (typeof id === "string") cb.current.onPressSpot(id);
@@ -139,8 +144,8 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       else if (hit?.layer?.id === "hazards-circle" && typeof hit.properties?.i === "number") cb.current.onPressHazard?.(hit.properties.i);
       else cb.current.onPressMap({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
-    m.on("mouseenter", "spots-circle", () => (m.getCanvas().style.cursor = "pointer"));
-    m.on("mouseleave", "spots-circle", () => (m.getCanvas().style.cursor = ""));
+    m.on("mouseenter", "spots-pin", () => (m.getCanvas().style.cursor = "pointer"));
+    m.on("mouseleave", "spots-pin", () => (m.getCanvas().style.cursor = ""));
     map.current = m;
     return () => {
       ready.current = false;

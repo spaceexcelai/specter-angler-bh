@@ -1,9 +1,9 @@
 import { circle } from "../../core/track";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
-import { Camera, GeoJSONSource, ImageSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
+import { Camera, GeoJSONSource, ImageSource, Images, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
-  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT, RELIEF_PAINT, HAZARD_CIRCLE_PAINT, HAZARD_LABEL_LAYOUT,
+  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, PIN_IMAGES, SPOT_PIN_LAYOUT, SPOT_LABEL_LAYOUT, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT, RELIEF_PAINT, HAZARD_CIRCLE_PAINT, HAZARD_LABEL_LAYOUT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
@@ -169,6 +169,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
         <Layer id="harbours-circle" type="circle" paint={HARBOUR_CIRCLE_PAINT as never} />
         <Layer id="harbours-label" type="symbol" layout={HARBOUR_LABEL_LAYOUT as never} paint={HARBOUR_LABEL_PAINT as never} />
       </GeoJSONSource>
+      <Images images={PIN_IMAGES as never} />
       <GeoJSONSource id="pending" data={pendingGeoJSON(pending)}>
         <Layer id="pending-circle" type="circle" paint={PENDING_CIRCLE_PAINT as never} />
       </GeoJSONSource>
@@ -183,11 +184,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
           }
         }}
       >
-        <Layer id="spots-circle" type="circle" paint={SPOT_CIRCLE_PAINT as never} />
+        <Layer id="spots-pin" type="symbol" layout={SPOT_PIN_LAYOUT as never} />
         <Layer
           id="spots-label"
           type="symbol"
-          layout={{ "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 1.4], "text-anchor": "top" } as never}
+          layout={SPOT_LABEL_LAYOUT as never}
           paint={{ "text-color": "#ffffff", "text-halo-color": "#07141f", "text-halo-width": 1.5 } as never}
         />
       </GeoJSONSource>

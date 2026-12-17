@@ -65,7 +65,7 @@ export function spotsGeoJSON(spots: Spot[], selectedId?: string): GeoJSON.Featur
     features: spots.map((s) => ({
       type: "Feature",
       id: s.id,
-      properties: { id: s.id, name: s.name, selected: s.id === selectedId ? 1 : 0 },
+      properties: { id: s.id, name: s.name, kind: s.kind, selected: s.id === selectedId ? 1 : 0 },
       geometry: { type: "Point", coordinates: [s.lng, s.lat] },
     })),
   };
@@ -77,6 +77,22 @@ export function pendingGeoJSON(p: SpotMapProps["pending"]): GeoJSON.FeatureColle
     features: p ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p.lng, p.lat] } }] : [],
   };
 }
+
+/** Saved spots as pins: teal with a fish from the shore, gold with a boat, navy with an anchor offshore. */
+export const PIN_IMAGES = {
+  "pin-shore": require("../../../assets/map/pin-shore.png"),
+  "pin-boat": require("../../../assets/map/pin-boat.png"),
+  "pin-offshore": require("../../../assets/map/pin-offshore.png"),
+} as const;
+export const SPOT_PIN_LAYOUT = {
+  "icon-image": ["match", ["get", "kind"], "boat", "pin-boat", "offshore", "pin-offshore", "pin-shore"],
+  "icon-size": ["case", ["==", ["get", "selected"], 1], 0.52, 0.4],
+  "icon-anchor": "bottom",
+  "icon-allow-overlap": true,
+  "icon-ignore-placement": true,
+  "symbol-sort-key": ["get", "selected"],
+} as const;
+export const SPOT_LABEL_LAYOUT = { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 0.4], "text-anchor": "top" } as const;
 
 // Same paint on native and web.
 export const SPOT_CIRCLE_PAINT = {

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
+import { Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { OFFLINE_SUPPORTED, saveArea, tileEstimate } from "../../lib/offline";
 import { Button } from "../../components/ui";
 import Svg, { Path } from "react-native-svg";
-import { spotsStore } from "../../lib/local";
+import { spotsStore, type Spot } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
 import { fetchSummary, placeKey, type NoteSummary } from "../../core/notes";
 import { hazardsForView, hazardsGeoJSON, HAZARD_KIND_NAME, HAZARD_LEVEL_NAME, type Hazard } from "../../core/hazards";
@@ -24,6 +24,7 @@ import SpotMap from "./SpotMap";
 import type { MapView, SpotMapHandle } from "./mapConfig";
 import { MapSearch } from "./MapSearch";
 import { LayersSheet, type LayerKey } from "./LayersSheet";
+import { PIN_IMAGES } from "./mapConfig";
 import { AreaList } from "./AreaList";
 import { oceanSource, satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
@@ -430,9 +431,10 @@ export function MapScreen() {
     }
   };
 
+  const [spotKind, setSpotKind] = useState<Spot["kind"]>("user");
   const save = async () => {
     if (!pending) return;
-    const s = await spotsStore.add({ name: name.trim() || tt("نقطة {0}", spots.length + 1), ...pending });
+    const s = await spotsStore.add({ name: name.trim() || tt("نقطة {0}", spots.length + 1), kind: spotKind, ...pending });
     await reloadSpots();
     setPending(null);
     setName("");
@@ -894,6 +896,14 @@ export function MapScreen() {
           {!!depthAt(pending) && <Text style={st.v}>{depthAt(pending)}</Text>}
           {!tideModelFor(pending) && <Text style={st.note}>{tt("لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.")}</Text>}
           <TextInput style={st.in} placeholder={tt("اسم النقطة (للحفظ)")} placeholderTextColor={C.mute} value={name} onChangeText={setName} />
+          <View style={st.kinds} accessibilityRole="radiogroup">
+            {([["user", tt("من الشاطئ"), PIN_IMAGES["pin-shore"]], ["boat", tt("قارب"), PIN_IMAGES["pin-boat"]], ["offshore", tt("عرض البحر"), PIN_IMAGES["pin-offshore"]]] as const).map(([k, label, img]) => (
+              <Pressable key={k} style={[st.kind, spotKind === k && st.kindOn]} onPress={() => setSpotKind(k)} accessibilityRole="radio" accessibilityState={{ checked: spotKind === k }}>
+                <Image source={img} style={{ width: 22, height: 28 }} resizeMode="contain" />
+                <Text style={[st.kindT, spotKind === k && { color: C.onAccent }]}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
           {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} {tt("من موقعك")}</Text>}
           <View style={st.row}>
             <View style={{ flex: 1 }}><Button title={tt("احفظ نقطتي")} onPress={save} /></View>
@@ -1046,6 +1056,10 @@ const st = StyleSheet.create({
   google: { color: "#fff", fontSize: 13, fontWeight: "700", textShadowColor: "#000", textShadowRadius: 3 },
   search: { position: "absolute", start: 12, end: 12, zIndex: 5, elevation: 5 },
   tools: { flexDirection: "row", gap: 8, paddingHorizontal: 12 },
+  kinds: { flexDirection: "row", gap: 8 },
+  kind: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 7, borderRadius: 14, backgroundColor: C.cardHi, borderWidth: 1, borderColor: C.line },
+  kindOn: { backgroundColor: C.accent, borderColor: C.accent },
+  kindT: { color: C.text, fontFamily: F.semi, fontSize: 12 },
   layersBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
   badge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   badgeT: { color: C.onAccent, fontFamily: F.bold, fontSize: 11 },
