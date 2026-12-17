@@ -10,7 +10,7 @@ import { usePlace } from "../place";
 import { GearSection } from "./GearSection";
 import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../lib/fishPrefs";
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
-import { IS_RTL, tt } from "../../i18n";
+import { IS_AR, IS_RTL, tt } from "../../i18n";
 import { SEA_NAME, SEAS, seasFor, type Sea } from "../../core/seas";
 import { LICENSE_NAME, loadSpecies, pageUrl, photoUrl, speciesFor, type Species } from "../../core/fishPhotos";
 
@@ -215,6 +215,9 @@ const FishCard = memo(function FishCard({ f, real, open, onToggle, delay }: { f:
   );
 });
 
+/** Arabic name in Arabic, else the English one (iNaturalist has Arabic names for a few). */
+const spName = (x: Species) => (IS_AR ? x.ar || x.en : x.en || x.ar) || x.sci;
+
 /** Every saltwater species of the sea with a real photo (the guide above covers the main ones in depth). */
 function AllSpecies({ list, sea }: { list: Species[]; sea: Sea | "all" }) {
   const [q, setQ] = useState("");
@@ -229,10 +232,10 @@ function AllSpecies({ list, sea }: { list: Species[]; sea: Sea | "all" }) {
       <TextInput style={st.in} value={q} onChangeText={setQ} placeholder={tt("ابحث باسم السمكة بالعربي أو الإنجليزي أو العلمي")} placeholderTextColor={C.mute} />
       <View style={st.grid}>
         {all.slice(0, n).map((x) => (
-          <Pressable key={x.id} style={st.tile} onPress={() => setPick(x)} accessibilityRole="button" accessibilityLabel={x.ar || x.en || x.sci}>
+          <Pressable key={x.id} style={st.tile} onPress={() => setPick(x)} accessibilityRole="button" accessibilityLabel={spName(x)}>
             <Image source={{ uri: photoUrl(x) }} style={st.tileImg} resizeMode="cover" />
             <View style={{ padding: 8, gap: 2 }}>
-              <Text style={st.tileName} numberOfLines={2}>{x.ar || x.en || x.sci}</Text>
+              <Text style={st.tileName} numberOfLines={2}>{spName(x)}</Text>
               <Text style={st.tileSci} numberOfLines={1}>{x.sci}</Text>
             </View>
           </Pressable>
@@ -246,8 +249,8 @@ function AllSpecies({ list, sea }: { list: Species[]; sea: Sea | "all" }) {
             <Pressable style={st.pop} onPress={() => undefined}>
               <Image source={{ uri: photoUrl(pick) }} style={{ width: "100%", height: 240 }} resizeMode="cover" />
               <View style={{ padding: 14, gap: 4 }}>
-                <Text style={st.name}>{pick.ar || pick.en || pick.sci}</Text>
-                <Text style={st.en}>{[pick.ar && pick.en, pick.sci].filter(Boolean).join(" · ")}</Text>
+                <Text style={st.name}>{spName(pick)}</Text>
+                <Text style={st.en}>{[spName(pick) !== pick.en && pick.en, pick.sci].filter(Boolean).join(" · ")}</Text>
                 <Text style={st.p}>{pick.seas.map((k) => SEA_NAME[k as Sea]).filter(Boolean).join("، ")}</Text>
                 <RealCredit s={pick} />
                 <View style={st.chips}>
