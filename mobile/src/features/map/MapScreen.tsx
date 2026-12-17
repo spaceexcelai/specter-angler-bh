@@ -23,6 +23,8 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { MapView, SpotMapHandle } from "./mapConfig";
 import { MapSearch } from "./MapSearch";
+import { LayersSheet, type LayerKey } from "./LayersSheet";
+import { AreaList } from "./AreaList";
 import { oceanSource, satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
 import { usePro } from "../pro/pro";
@@ -449,6 +451,23 @@ export function MapScreen() {
   ];
   const dest = trip && !trip.mob ? trip.legs[trip.legs.length - 1].to : plan?.dest;
 
+  // ---------- layers sheet ----------
+  const [layersOpen, setLayersOpen] = useState(false);
+  const layersOnCount = [!!sat, seamarks, depth, depth && reliefOn, harb, haz].filter(Boolean).length;
+  const setLayer = (k: LayerKey, on: boolean) => {
+    if (k === "sat") return on !== !!sat && toggleSat();
+    if (k === "seamarks") return setSeamarks(on);
+    if (k === "depth") return on ? gate("depth") && setDepth(true) : setDepth(false);
+    if (k === "relief") return setReliefOn(on);
+    if (k === "harb") { setHarb(on); return setHarbSel(null); }
+    if (k === "haz") { setHaz(on); return setHazSel(null); }
+  };
+  const resetLayers = () => {
+    if (sat) setSat(null);
+    setSeamarks(true); setDepth(false); setReliefOn(true); setHarb(true); setHaz(true);
+    setHarbSel(null); setHazSel(null);
+  };
+
   const onPressMap = (p: LatLng) => {
     if (trip) return;
     if (plan && picking === "start") {
@@ -525,15 +544,17 @@ export function MapScreen() {
       />
 
       {!trip && <View style={[st.top, { top: insets.top + 66 }]} pointerEvents="box-none">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }} keyboardShouldPersistTaps="handled">
-        <Pill on={!!sat} label={satBusy ? "..." : tt("قمر صناعي")} onPress={toggleSat} />
-        <Pill on={seamarks} label={tt("العلامات البحرية")} onPress={() => setSeamarks((v) => !v)} />
-        <Pill on={haz} label={tt("الحطام والعوائق")} onPress={() => { setHaz((v) => !v); setHazSel(null); }} />
-        <Pill on={harb} label={tt("الموانئ والوقود")} onPress={() => { setHarb((v) => !v); setHarbSel(null); }} />
-        <Pill on={depth} label={tt("الأعماق")} onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
-        {depth && <Pill on={reliefOn} label={tt("تضاريس القاع")} onPress={() => setReliefOn((v) => !v)} />}
-        <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : tt("موقعي")} onPress={myLocation} />
-        </ScrollView>
+        <View style={st.tools}>
+          <Pressable style={st.layersBtn} onPress={() => setLayersOpen(true)} accessibilityRole="button" accessibilityLabel={tt("طبقات الخريطة")}>
+            <Svg width={20} height={20} viewBox="0 0 24 24">
+              <Path d="M12 3 L22 8 L12 13 L2 8 Z" fill="none" stroke={C.text} strokeWidth={2} strokeLinejoin="round" />
+              <Path d="M2 12.5 L12 17.5 L22 12.5 M2 17 L12 22 L22 17" fill="none" stroke={C.text} strokeWidth={2} strokeLinejoin="round" />
+            </Svg>
+            <Text style={st.pillT}>{tt("الطبقات")}</Text>
+            {layersOnCount > 0 && <View style={st.badge}><Text style={st.badgeT}>{layersOnCount}</Text></View>}
+          </Pressable>
+          <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : tt("موقعي")} onPress={myLocation} />
+        </View>
       </View>}
       {!!satMsg && !trip && (
         <View style={[st.satMsg, { top: insets.top + 118 }]} pointerEvents="none">
@@ -809,6 +830,14 @@ export function MapScreen() {
         </View>
       )}
 
+      <LayersSheet
+        visible={layersOpen}
+        onClose={() => setLayersOpen(false)}
+        state={{ sat: !!sat, satBusy, seamarks, depth, relief: reliefOn, harb, haz }}
+        onSet={setLayer}
+        onReset={resetLayers}
+      />
+
       {/* ---------- browsing ---------- */}
       {!trip && !plan && !pending && !sel && !harbSel && !hazSel && !saving && (
         <View style={st.sheet}>
@@ -843,18 +872,18 @@ export function MapScreen() {
               </Pressable>
             </View>
           )}
+          <AreaList
+            view={view}
+            spots={spots}
+            harbours={harb ? harbList : null}
+            hazards={haz ? hazList : null}
+            onSpot={(s) => { setSelected(s.id); setFocus({ lat: s.lat, lng: s.lng, key: s.id + Date.now() }); }}
+            onHarbour={(h) => { setHazSel(null); setHarbSel(h); setFocus({ lat: h.lat, lng: h.lng, key: `h${h.lat},${h.lng},${Date.now()}` }); }}
+            onHazard={(h) => { setHarbSel(null); setHazSel(h); setFocus({ lat: h.lat, lng: h.lng, key: `z${h.lat},${h.lng},${Date.now()}` }); }}
+          />
           <Pressable onPress={() => router.navigate("/spots")} accessibilityRole="link">
             <Text style={st.link}>{tt("إدارة نقاطي (")}{spots.length})</Text>
           </Pressable>
-          {spots.length > 0 && (
-            <View style={st.chips}>
-              {spots.slice(0, 6).map((s) => (
-                <Pressable key={s.id} style={st.chip} onPress={() => { setSelected(s.id); setFocus({ lat: s.lat, lng: s.lng, key: s.id + Date.now() }); }}>
-                  <Text style={st.chipT}>{s.name}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
         </View>
       )}
 
@@ -1016,6 +1045,10 @@ const st = StyleSheet.create({
   creditT: { color: "#fff", fontSize: 10, textShadowColor: "#000", textShadowRadius: 3, flexShrink: 1, textAlign: "left" },
   google: { color: "#fff", fontSize: 13, fontWeight: "700", textShadowColor: "#000", textShadowRadius: 3 },
   search: { position: "absolute", start: 12, end: 12, zIndex: 5, elevation: 5 },
+  tools: { flexDirection: "row", gap: 8, paddingHorizontal: 12 },
+  layersBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
+  badge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  badgeT: { color: C.onAccent, fontFamily: F.bold, fontSize: 11 },
   pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },
   pillT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
