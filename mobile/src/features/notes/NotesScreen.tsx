@@ -58,11 +58,13 @@ export function NotesScreen() {
   const load = useCallback(async () => {
     if (!okParams) return;
     setErr(null);
+    // Who is signed in does not depend on the notes loading: a failed read must not ask a
+    // signed-in angler to sign in again.
+    myId().then(setMe).catch(() => {});
     try {
-      const [list, id] = await Promise.all([fetchNotes(p.key, blockedSet()), myId()]);
-      setNotes(list);
-      setMe(id);
-    } catch {
+      setNotes(await fetchNotes(p.key, blockedSet()));
+    } catch (e) {
+      void import("../../lib/telemetry").then((m) => m.reportError(e, "notes.load"));
       setErr(tt("تعذر تحميل الملاحظات. تأكد من اتصالك بالإنترنت."));
     }
   }, [okParams, p.key]);
