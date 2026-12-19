@@ -19,6 +19,10 @@ export function AccountScreen() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
+  // Password sign-in is the default; the emailed code stays as "forgot password".
+  const [mode, setMode] = useState<"login" | "signup" | "link">("login");
+  const [pass, setPass] = useState("");
+  const [pass2, setPass2] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -69,6 +73,41 @@ export function AccountScreen() {
     setMsg(tt("أرسلنا رسالة إلى بريدك: افتحها من هذا الجوال واضغط الرابط، أو اكتب الرمز إن وجدته فيها."));
   };
 
+  const okEmail = () => {
+    const e = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(e)) {
+      setMsg(tt("اكتب بريدا صحيحا."));
+      return null;
+    }
+    return e;
+  };
+
+  const login = async () => {
+    const e = okEmail();
+    if (!e) return;
+    if (!pass) return setMsg(tt("اكتب كلمة السر."));
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: e, password: pass });
+    setBusy(false);
+    if (!error) return setMsg("");
+    if (/confirm/i.test(error.message)) return setMsg(tt("أكد بريدك أولا من الرسالة التي أرسلناها عند إنشاء الحساب."));
+    setMsg(tt("البريد أو كلمة السر غير صحيحة. إن سجلت سابقا بالرابط فقط، اختر \"نسيت كلمة السر\" ثم عين كلمة سر من صفحة حسابك."));
+  };
+
+  const signup = async () => {
+    const e = okEmail();
+    if (!e) return;
+    if (pass.length < 8) return setMsg(tt("كلمة السر 8 أحرف على الأقل."));
+    if (pass !== pass2) return setMsg(tt("كلمتا السر غير متطابقتين."));
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({ email: e, password: pass, options: { emailRedirectTo: Linking.createURL("/account") } });
+    setBusy(false);
+    if (error) return setMsg(/registered|exists/i.test(error.message) ? tt("لهذا البريد حساب. ادخل بكلمة السر، أو اختر \"نسيت كلمة السر\".") : tt("تعذر إنشاء الحساب. حاول بعد قليل."));
+    if (data.session) return setMsg("");
+    setMsg(tt("أرسلنا رسالة تأكيد إلى بريدك. اضغط الرابط فيها مرة واحدة، ثم ادخل ببريدك وكلمة السر."));
+    setMode("login");
+  };
+
   const verify = async () => {
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
@@ -113,6 +152,7 @@ export function AccountScreen() {
           <Button title={busy ? tt("أزامن...") : tt("زامن الآن")} onPress={sync} />
           {!!msg && <P mute>{msg}</P>}
         </Card>
+        <PasswordCard />
         <Button title={tt("تسجيل الخروج")} kind="ghost" onPress={() => supabase.auth.signOut()} />
         <Pressable onPress={deleteAccount} accessibilityRole="button">
           <Text style={st.del}>{tt("حذف حسابي نهائيا")}</Text>
@@ -151,38 +191,82 @@ export function AccountScreen() {
 
       {AUTH.email && (
         <Card>
-          <H2>{tt("الدخول عبر بريدك")}</H2>
-          {step === "email" ? (
-            <>
-              <TextInput
-                style={st.in}
-                placeholder={tt("بريدك الإلكتروني")}
-                placeholderTextColor={C.mute}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                autoComplete="email"
-                value={email}
-                onChangeText={setEmail}
-              />
-              <Button title={busy ? tt("أرسل...") : tt("أرسل رابط الدخول")} onPress={sendCode} />
-            </>
-          ) : (
-            <>
-              <TextInput
-                style={[st.in, { letterSpacing: 6, textAlign: "center" }]}
-                placeholder={tt("الرمز")}
-                placeholderTextColor={C.mute}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChangeText={setCode}
-              />
-              <Button title={busy ? tt("أتحقق...") : tt("دخول")} onPress={verify} />
-              <Pressable onPress={() => setStep("email")} accessibilityRole="button">
-                <Text style={st.link}>{tt("غير البريد")}</Text>
+          <View style={st.tabs}>
+            {([["login", tt("دخول")], ["signup", tt("حساب جديد")]] as const).map(([k, l]) => (
+              <Pressable key={k} onPress={() => { setMode(k); setMsg(""); }} style={[st.tab, mode === k && st.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
+                <Text style={[st.tabT, mode === k && { color: C.onAccent }]}>{l}</Text>
               </Pressable>
-            </>
+            ))}
+          </View>
+          <TextInput
+            style={st.in}
+            placeholder={tt("بريدك الإلكتروني")}
+            placeholderTextColor={C.mute}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="username"
+            value={email}
+            onChangeText={setEmail}
+          />
+          {mode !== "link" && (
+            <TextInput
+              style={st.in}
+              placeholder={tt("كلمة السر")}
+              placeholderTextColor={C.mute}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              textContentType={mode === "signup" ? "newPassword" : "password"}
+              value={pass}
+              onChangeText={setPass}
+            />
+          )}
+          {mode === "signup" && (
+            <TextInput
+              style={st.in}
+              placeholder={tt("أعد كتابة كلمة السر")}
+              placeholderTextColor={C.mute}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              value={pass2}
+              onChangeText={setPass2}
+            />
+          )}
+          {mode === "login" && <Button title={busy ? tt("أتحقق...") : tt("دخول")} onPress={login} />}
+          {mode === "signup" && <Button title={busy ? tt("أنشئ...") : tt("أنشئ حسابي")} onPress={signup} />}
+          {mode === "login" && (
+            <Pressable onPress={() => { setMode("link"); setStep("email"); setMsg(""); }} accessibilityRole="button">
+              <Text style={st.link}>{tt("نسيت كلمة السر؟ ادخل برابط على بريدك")}</Text>
+            </Pressable>
+          )}
+          {mode === "link" &&
+            (step === "email" ? (
+              <>
+                <P mute>{tt("نرسل لك رابط دخول. بعد الدخول عين كلمة سر جديدة من صفحة حسابك.")}</P>
+                <Button title={busy ? tt("أرسل...") : tt("أرسل رابط الدخول")} onPress={sendCode} />
+              </>
+            ) : (
+              <>
+                <TextInput
+                  style={[st.in, { letterSpacing: 6, textAlign: "center" }]}
+                  placeholder={tt("الرمز")}
+                  placeholderTextColor={C.mute}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChangeText={setCode}
+                />
+                <Button title={busy ? tt("أتحقق...") : tt("دخول")} onPress={verify} />
+              </>
+            ))}
+          {mode === "link" && (
+            <Pressable onPress={() => { setMode("login"); setMsg(""); }} accessibilityRole="button">
+              <Text style={st.link}>{tt("رجوع إلى الدخول بكلمة السر")}</Text>
+            </Pressable>
           )}
           {!!msg && <P mute>{msg}</P>}
         </Card>
@@ -192,7 +276,50 @@ export function AccountScreen() {
   );
 }
 
+/** Set a password (for accounts made with the emailed link) or change it. */
+function PasswordCard() {
+  const [open, setOpen] = useState(false);
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const save = async () => {
+    if (p1.length < 8) return setMsg(tt("كلمة السر 8 أحرف على الأقل."));
+    if (p1 !== p2) return setMsg(tt("كلمتا السر غير متطابقتين."));
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: p1 });
+    setBusy(false);
+    if (error) return setMsg(tt("تعذر حفظ كلمة السر. حاول بعد قليل."));
+    setP1("");
+    setP2("");
+    setOpen(false);
+    setMsg(tt("حفظنا كلمة السر. ادخل بها في المرة القادمة."));
+  };
+  return (
+    <Card>
+      <H2>{tt("كلمة السر")}</H2>
+      {!open ? (
+        <>
+          <P mute>{tt("عين كلمة سر لتدخل ببريدك وكلمة السر دون انتظار رابط.")}</P>
+          <Button title={tt("تعيين أو تغيير كلمة السر")} kind="ghost" onPress={() => { setOpen(true); setMsg(""); }} />
+        </>
+      ) : (
+        <>
+          <TextInput style={st.in} placeholder={tt("كلمة السر الجديدة")} placeholderTextColor={C.mute} secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" value={p1} onChangeText={setP1} />
+          <TextInput style={st.in} placeholder={tt("أعد كتابة كلمة السر")} placeholderTextColor={C.mute} secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" value={p2} onChangeText={setP2} />
+          <Button title={busy ? tt("أحفظ...") : tt("احفظ كلمة السر")} onPress={save} />
+        </>
+      )}
+      {!!msg && <P mute>{msg}</P>}
+    </Card>
+  );
+}
+
 const st = StyleSheet.create({
+  tabs: { flexDirection: "row", gap: 8 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: C.line },
+  tabOn: { backgroundColor: C.accent, borderColor: C.accent },
+  tabT: { color: C.text, fontFamily: F.semi, fontSize: 14 },
   legal: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "center" },
   in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
