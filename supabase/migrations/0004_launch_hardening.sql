@@ -99,7 +99,7 @@ begin
   perform net.http_post(
     url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
-    body := jsonb_build_object('from', 'ANGLERFOLK <onboarding@resend.dev>', 'to', to_addr, 'subject', 'ANGLERFOLK: note reported', 'text', coalesce(body, '') || E'\n\nReview: Supabase > SQL > select * from moderation_queue;')
+    body := jsonb_build_object('from', 'ANGLERFOLK <reports@spaceexcelai.com>', 'to', to_addr, 'subject', 'ANGLERFOLK: note reported', 'text', coalesce(body, '') || E'\n\nReview: Supabase > SQL > select * from moderation_queue;')
   );
   return new;
 exception when others then

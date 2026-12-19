@@ -28,7 +28,7 @@ begin
   perform net.http_post(
     url := 'https://api.resend.com/emails',
     headers := jsonb_build_object('Authorization', 'Bearer ' || k, 'Content-Type', 'application/json'),
-    body := jsonb_build_object('from', 'ANGLERFOLK <onboarding@resend.dev>', 'to', to_addr,
+    body := jsonb_build_object('from', 'ANGLERFOLK <reports@spaceexcelai.com>', 'to', to_addr,
       'subject', 'بلاغ على ملاحظة: ' || why, 'html', html, 'text', txt)
   );
   return new;
