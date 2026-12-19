@@ -1236,5 +1236,11 @@
 "تعيين أو تغيير كلمة السر": "Set or change password",
 "كلمة السر الجديدة": "New password",
 "أحفظ...": "Saving...",
-"احفظ كلمة السر": "Save password"
+"احفظ كلمة السر": "Save password",
+"حسابك": "Your account",
+"إنشاء حساب جديد": "Create a new account",
+"لدي حساب: تسجيل الدخول": "I have an account: sign in",
+"تسجيل الدخول": "Sign in",
+"الدخول برابط على بريدك": "Sign in with a link by email",
+"ليس لدي حساب: إنشاء حساب جديد": "No account yet: create one"
 }

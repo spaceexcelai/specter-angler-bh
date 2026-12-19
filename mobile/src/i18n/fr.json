@@ -1236,5 +1236,11 @@
 "تعيين أو تغيير كلمة السر": "Définir ou changer le mot de passe",
 "كلمة السر الجديدة": "Nouveau mot de passe",
 "أحفظ...": "Enregistrement...",
-"احفظ كلمة السر": "Enregistrer le mot de passe"
+"احفظ كلمة السر": "Enregistrer le mot de passe",
+"حسابك": "Votre compte",
+"إنشاء حساب جديد": "Créer un compte",
+"لدي حساب: تسجيل الدخول": "J'ai un compte : se connecter",
+"تسجيل الدخول": "Se connecter",
+"الدخول برابط على بريدك": "Connexion par lien e-mail",
+"ليس لدي حساب: إنشاء حساب جديد": "Pas de compte : en créer un"
 }

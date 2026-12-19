@@ -20,7 +20,7 @@ export function AccountScreen() {
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   // Password sign-in is the default; the emailed code stays as "forgot password".
-  const [mode, setMode] = useState<"login" | "signup" | "link">("login");
+  const [mode, setMode] = useState<"choose" | "login" | "signup" | "link">("choose");
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
   const [busy, setBusy] = useState(false);
@@ -189,15 +189,17 @@ export function AccountScreen() {
         />
       )}
 
-      {AUTH.email && (
+      {AUTH.email && mode === "choose" && (
         <Card>
-          <View style={st.tabs}>
-            {([["login", tt("دخول")], ["signup", tt("حساب جديد")]] as const).map(([k, l]) => (
-              <Pressable key={k} onPress={() => { setMode(k); setMsg(""); }} style={[st.tab, mode === k && st.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: mode === k }}>
-                <Text style={[st.tabT, mode === k && { color: C.onAccent }]}>{l}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <H2>{tt("حسابك")}</H2>
+          <Button title={tt("إنشاء حساب جديد")} onPress={() => { setMode("signup"); setMsg(""); }} />
+          <Button title={tt("لدي حساب: تسجيل الدخول")} kind="ghost" onPress={() => { setMode("login"); setMsg(""); }} />
+        </Card>
+      )}
+
+      {AUTH.email && mode !== "choose" && (
+        <Card>
+          <H2>{mode === "signup" ? tt("إنشاء حساب جديد") : mode === "login" ? tt("تسجيل الدخول") : tt("الدخول برابط على بريدك")}</H2>
           <TextInput
             style={st.in}
             placeholder={tt("بريدك الإلكتروني")}
@@ -235,7 +237,7 @@ export function AccountScreen() {
               onChangeText={setPass2}
             />
           )}
-          {mode === "login" && <Button title={busy ? tt("أتحقق...") : tt("دخول")} onPress={login} />}
+          {mode === "login" && <Button title={busy ? tt("أتحقق...") : tt("تسجيل الدخول")} onPress={login} />}
           {mode === "signup" && <Button title={busy ? tt("أنشئ...") : tt("أنشئ حسابي")} onPress={signup} />}
           {mode === "login" && (
             <Pressable onPress={() => { setMode("link"); setStep("email"); setMsg(""); }} accessibilityRole="button">
@@ -266,6 +268,16 @@ export function AccountScreen() {
           {mode === "link" && (
             <Pressable onPress={() => { setMode("login"); setMsg(""); }} accessibilityRole="button">
               <Text style={st.link}>{tt("رجوع إلى الدخول بكلمة السر")}</Text>
+            </Pressable>
+          )}
+          {mode === "signup" && (
+            <Pressable onPress={() => { setMode("login"); setMsg(""); }} accessibilityRole="button">
+              <Text style={st.link}>{tt("لدي حساب: تسجيل الدخول")}</Text>
+            </Pressable>
+          )}
+          {mode === "login" && (
+            <Pressable onPress={() => { setMode("signup"); setMsg(""); }} accessibilityRole="button">
+              <Text style={st.link}>{tt("ليس لدي حساب: إنشاء حساب جديد")}</Text>
             </Pressable>
           )}
           {!!msg && <P mute>{msg}</P>}

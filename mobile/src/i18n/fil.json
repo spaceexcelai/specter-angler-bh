@@ -1236,5 +1236,11 @@
 "تعيين أو تغيير كلمة السر": "Magtakda o magpalit ng password",
 "كلمة السر الجديدة": "Bagong password",
 "أحفظ...": "Sine-save...",
-"احفظ كلمة السر": "I-save ang password"
+"احفظ كلمة السر": "I-save ang password",
+"حسابك": "Iyong account",
+"إنشاء حساب جديد": "Gumawa ng bagong account",
+"لدي حساب: تسجيل الدخول": "May account na ako: mag-sign in",
+"تسجيل الدخول": "Mag-sign in",
+"الدخول برابط على بريدك": "Mag-sign in gamit ang link sa email",
+"ليس لدي حساب: إنشاء حساب جديد": "Wala pang account: gumawa"
 }
