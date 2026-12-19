@@ -28,7 +28,7 @@ export function NowScreen() {
 
   return (
     <ScrollView style={st.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <HeroScene country={country.id} phase={phaseAt(now, place.lat, place.lng)} height={250 + insets.top}>
+      <HeroScene country={country.id} phase={phaseAt(now, place.lat, place.lng)} height={270 + insets.top}>
         <View style={[st.top, { paddingTop: insets.top + 14 }]}>
           <View style={{ flex: 1 }}>
             <Text style={st.date}>{DAY.format(now)}</Text>

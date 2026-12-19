@@ -39,15 +39,18 @@ type Props = { country: CountryId; phase: Phase; height?: number; children?: Rea
 export function HeroScene({ country, phase, height = 330, children }: Props) {
   const { width } = useWindowDimensions();
   const W = Math.min(width, 640);
-  const horizon = Math.round(height * 0.64);
+  // The horizon sits high enough that open water shows above the score card, so the boat floats.
+  const horizon = Math.round(height * 0.52);
   const night = phase === "night";
   const [s0, s1, s2] = SKY[phase];
   const [w0, w1] = SEA[phase];
   const orb = night
-    ? { x: W * 0.74, y: height * 0.24, r: 17, c: "#f6e4b8" }
+    ? { x: W * 0.5, y: height * 0.2, r: 15, c: "#f6e4b8" }
     : phase === "day"
-      ? { x: W * 0.7, y: height * 0.18, r: 22, c: "#fff6dc" }
-      : { x: W * 0.68, y: horizon - 18, r: 24, c: "#ffe3b0" };
+      ? { x: W * 0.5, y: height * 0.17, r: 19, c: "#fff6dc" }
+      : { x: W * 0.5, y: horizon - 16, r: 21, c: "#ffe3b0" };
+  // Sun or moon in the middle of the sky: clear of the place name on one side and the
+  // location button on the other, in both reading directions.
 
   // The boat rides the swell, and the light breathes a little.
   const swell = useRef(new Animated.Value(0)).current;
@@ -72,7 +75,7 @@ export function HeroScene({ country, phase, height = 330, children }: Props) {
 
   const boat = boatFor(country);
   const ink = night ? "#01060a" : "#0b1f26";
-  const boatW = Math.min(150, W * 0.38);
+  const boatW = Math.min(118, W * 0.3);
 
   return (
     <View style={[st.wrap, { height }]}>
@@ -120,8 +123,9 @@ export function HeroScene({ country, phase, height = 330, children }: Props) {
         pointerEvents="none"
         style={{
           position: "absolute",
-          left: W * 0.1,
-          top: horizon - boatW * 0.5,
+          // "right" flips to the left in Arabic: the boat always sails on the side away from the text.
+          right: W * 0.2,
+          top: horizon - boatW * 0.6 + 6,
           width: boatW,
           height: boatW * 0.6,
           transform: [
