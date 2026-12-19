@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import * as Haptics from "expo-haptics";
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, R, F } from "../theme";
 import { LOCALE, tt } from "../i18n";
@@ -8,10 +8,37 @@ import { LOCALE, tt } from "../i18n";
 /** `underHeader`: the page sits below a navigation header, which already clears the status bar. */
 export function Screen({ children, underHeader }: { children: ReactNode; underHeader?: boolean }) {
   const insets = useSafeAreaInsets();
+  const ref = useRef<{ scrollTo: (o: { y: number; animated?: boolean }) => void } | null>(null);
+  const y = useRef(0);
+  // The keyboard must never cover the field being typed in: when it opens, scroll the focused
+  // field up just above it (Android does not do this on its own with edge-to-edge layouts).
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = Keyboard.addListener("keyboardDidShow", (e) => {
+      const input = TextInput.State.currentlyFocusedInput() as unknown as {
+        measureInWindow?: (cb: (x: number, top: number, w: number, h: number) => void) => void;
+      } | null;
+      input?.measureInWindow?.((_x, top, _w, h) => {
+        const over = top + h + 24 - e.endCoordinates.screenY;
+        if (over > 0) ref.current?.scrollTo({ y: y.current + over, animated: true });
+      });
+    });
+    return () => sub.remove();
+  }, []);
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: underHeader ? 12 : insets.top + 12 }]}>
-      {children}
-    </ScrollView>
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView
+        ref={ref as never}
+        style={s.screen}
+        contentContainerStyle={[s.content, { paddingTop: underHeader ? 12 : insets.top + 12 }]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScroll={(e) => (y.current = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={32}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
